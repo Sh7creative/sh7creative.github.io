@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Parkour Quest — Privacy Policy</title>
+<style>
+  /* Layout: one readable column under a game-coloured header band; the policy reads top to bottom. */
+  :root {
+    --bg: #fbf8f1;
+    --surface: #ffffff;
+    --ink: #2a1840;
+    --muted: #6b5c7a;
+    --line: #e4dcea;
+    --gold: #ffd43b;
+    --gold-ink: #7a5a00;
+    --band: #2a1840;
+    --band-ink: #fff6d6;
+    --mark: #fff1b8;
+    --display: "Fredoka", "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    --body: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #17111f; --surface: #221a2e; --ink: #f1ebf7; --muted: #b3a6c2; --line: #3a2f48;
+      --gold: #ffd43b; --gold-ink: #ffe27a; --band: #0f0a16; --band-ink: #fff6d6; --mark: #4a3a10;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #17111f; --surface: #221a2e; --ink: #f1ebf7; --muted: #b3a6c2; --line: #3a2f48;
+    --gold: #ffd43b; --gold-ink: #ffe27a; --band: #0f0a16; --band-ink: #fff6d6; --mark: #4a3a10;
+    color-scheme: dark;
+  }
+
+  body { background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 16.5px; line-height: 1.65; }
+
+  .band {
+    background: var(--band); color: var(--band-ink);
+    margin-top: calc(-1 * env(safe-area-inset-top, 0px));
+    padding-top: calc(env(safe-area-inset-top, 0px) + 2.6rem); padding-bottom: 2.2rem;
+  }
+  .wrap {
+    max-width: 44rem; margin: 0 auto;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  .game { font-family: var(--display); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 0.85rem; color: var(--gold); margin: 0; }
+  h1 { font-family: var(--display); font-weight: 700; font-size: clamp(2rem, 6vw, 2.8rem); line-height: 1.1; margin: 0.3rem 0 0.6rem; text-wrap: balance; }
+  .date { margin: 0; color: var(--band-ink); opacity: 0.8; font-size: 0.95rem; }
+
+  main { padding-block: 2rem 4rem; display: flex; flex-direction: column; gap: 2rem; }
+  .summary {
+    background: var(--surface); border: 2px solid var(--ink); border-radius: 16px;
+    padding: 1.1rem 1.3rem; box-shadow: 4px 4px 0 var(--gold);
+  }
+  .summary p { margin: 0; font-size: 1.05rem; }
+  section h2 { font-family: var(--display); font-weight: 600; font-size: 1.35rem; margin: 0 0 0.4rem; text-wrap: balance; }
+  section p { margin: 0 0 0.7rem; max-width: 65ch; }
+  section p:last-child { margin-bottom: 0; }
+  ul { margin: 0.2rem 0 0.8rem; padding-left: 1.3rem; display: flex; flex-direction: column; gap: 0.25rem; }
+  .save-name {
+    font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 0.9em;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 0.05em 0.4em;
+  }
+  .fill { background: var(--mark); color: var(--ink); border-radius: 4px; padding: 0 0.3em; font-weight: 600; }
+  .email { font-weight: 600; overflow-wrap: anywhere; user-select: all; }
+  .facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0.6rem; margin-top: 0.6rem; }
+  .fact { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 0.55rem 0.8rem; font-size: 0.95rem; }
+  .fact strong { display: block; font-family: var(--display); font-weight: 600; color: var(--gold-ink); font-size: 0.8rem; letter-spacing: 0.06em; text-transform: uppercase; }
+  footer { border-top: 1px solid var(--line); padding-top: 1.2rem; color: var(--muted); font-size: 0.95rem; }
+</style>
+</head>
+<body>
+
+<header class="band">
+  <div class="wrap">
+    <p class="game">Parkour Quest</p>
+    <h1>Privacy Policy</h1>
+    <p class="date">Effective date: 28 November 2026</p>
+  </div>
+</header>
+
+<div class="wrap">
+  <main>
+    <div class="summary">
+      <p><strong>In short:</strong> Parkour Quest does not collect, store on any server, or share any personal information.
+      Your game progress is saved only on your own device.</p>
+    </div>
+
+    <section>
+      <h2>Who we are</h2>
+      <p>Parkour Quest is a game made by Sh7 ("we", "us").
+      If you have any question about this policy, contact us at <span class="email">sh7creativeproduction@gmail.com</span>.</p>
+    </section>
+
+    <section>
+      <h2>Information we collect</h2>
+      <p>We do not collect any personal information. The game does not ask for your name, email address, age, location,
+      contacts, photos or any other personal details. There are no user accounts and no sign-in.</p>
+    </section>
+
+    <section>
+      <h2>Information saved on your device</h2>
+      <p>To remember your progress, the game keeps one small save in the app's own storage on your device,
+      named <span class="save-name">parkourQuest.save.v1</span>. It contains only:</p>
+      <ul>
+        <li>which of the seven stages you have cleared,</li>
+        <li>which mushroom friends you have rescued (PIP, LUMA, ZIPPY, SUNNY, BERRY, SKYE and MINT),</li>
+        <li>the hero and stage you picked last time.</li>
+      </ul>
+      <p>This information never leaves your device and is never sent to us or to anyone else.
+      You can delete it at any time by clearing the app's data in your device settings or by uninstalling the game.</p>
+    </section>
+
+    <section>
+      <h2>Internet, advertising and analytics</h2>
+      <p>The game works fully offline. It does not send data over the internet.</p>
+      <div class="facts">
+        <div class="fact"><strong>Advertising</strong>None</div>
+        <div class="fact"><strong>Analytics or tracking</strong>None</div>
+        <div class="fact"><strong>In-app purchases</strong>None</div>
+        <div class="fact"><strong>Accounts or social features</strong>None</div>
+      </div>
+      <p style="margin-top: 0.9rem;">On Android, the app includes the standard internet permission that the app framework adds by default,
+      but the game itself does not use it to send or receive any information.</p>
+    </section>
+
+    <section>
+      <h2>Device features</h2>
+      <p>The game does not access your camera, microphone, location, contacts or files.
+      If you connect a game controller, it is read only by the game, on your device, to let you play.</p>
+    </section>
+
+    <section>
+      <h2>Children's privacy</h2>
+      <p>Parkour Quest is suitable for players of all ages. Because we do not collect any personal information
+      from anyone, we do not knowingly collect personal information from children.</p>
+    </section>
+
+    <section>
+      <h2>App stores</h2>
+      <p>When you download the game, Google Play or the Apple App Store may collect information under their own privacy policies
+      (for example, to process the download, or to give crash reports to developers if you have agreed to share them in your device settings).
+      We do not control that information. Please see the store's own privacy policy for details.</p>
+    </section>
+
+    <section>
+      <h2>Changes to this policy</h2>
+      <p>If the game ever changes in a way that affects your privacy, we will update this page and its effective date
+      before the change is released.</p>
+    </section>
+
+    <footer>
+      Contact: Sh7 · <span class="email">sh7creativeproduction@gmail.com</span>
+    </footer>
+  </main>
+</div>
+</body>
+</html>
