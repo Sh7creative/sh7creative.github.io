@@ -21,7 +21,7 @@
 //   q  BLUE FISH (flying fish — wiggling lunge, bubble spit, 2 hits)
 //   A  snake cannon (walk in — it fires you across a big gap)
 //   R  turtle trampoline (a big bouncy pad)
-//   F  magic berry (grow big — it saves you from one hit)
+//   F  magic berry (unused now: the game places one berry at random in each stage)
 //   M  moving platform (slides 6 tiles to the right and back)
 //   C  checkpoint                      T  tutorial sign (texts below, in order)
 //   L  arena gate  (shuts when the boss fight starts)
@@ -583,24 +583,25 @@ const STAGE8_SECTIONS = [
 
 // =====================================================================
 //  HELPER SECTIONS (the user's 2026-12-03 sheets) — slotted in just before each boss arena
-//    TURTLE: a cliff too tall to jump — bounce on the turtle trampoline, magic berry on top
+//    TURTLE: a cliff too tall to jump — bounce on the turtle trampoline
+//    (the magic berry is placed at random by placeBerry() in game.js, never in these sections)
 //    CANNON: a gap too wide to jump — walk into the snake cannon and it fires you across
 // =====================================================================
 const TURTLE_SECTION = sign => buildSection(24, ({ building, put }) => {
   building(0, 10, 12); put(5, 11, 'R'); if (sign) put(1, 11, 'T');
   put(5, 8, 'o'); put(5, 6, 'o'); put(5, 4, 'o');
-  building(10, 12, 3); put(15, 2, 'F'); put(18, 2, 'oo');
+  building(10, 12, 3); put(18, 2, 'oo');
   building(22, 2, 13);
 });
 const CANNON_SECTION = (sign, berry) => buildSection(34, ({ building, put }) => {
   building(0, 9, 12); put(1, 11, 'C'); if (sign) put(2, 11, 'T'); put(4, 11, 'A');
   put(10, 5, 'o'); put(13, 2, 'o'); put(16, 1, 'o'); put(19, 1, 'o'); put(23, 2, 'o'); put(27, 6, 'o');
-  building(28, 6, 12); if (berry) put(31, 11, 'F');
+  building(28, 6, 12);
 });
 // put the helper sections in front of the boss arena (the last two sections are always arena + goal)
-const withHelpers = (secs, ...extra) => [...secs.slice(0, -2), ...extra, ...secs.slice(-2)];
+const withHelpers = (secs, ...extra) => Object.assign([...secs.slice(0, -2), ...extra, ...secs.slice(-2)], { helpers: extra.length });
 SIGN_TEXT.splice(SIGN_TEXT.length - 1, 0,
-  'A TURTLE TRAMPOLINE! Land on it to bounce way up the cliff. Grab the MAGIC BERRY: you grow big, and it saves you from one hit!',
+  'A TURTLE TRAMPOLINE! Land on it to bounce way up the cliff!',
   'A SNAKE CANNON! Walk into it and it fires you right across the gap. Collect the S coins on the way!');
 
 // =====================================================================

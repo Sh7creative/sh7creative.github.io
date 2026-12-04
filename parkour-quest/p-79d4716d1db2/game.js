@@ -404,6 +404,29 @@ function loadLevel() {
   G.signs.forEach((s, i) => { s.text = STG.signs[i] || ''; });
   G.arena = { l: gateL * TS, r: (gateR + 1) * TS };
   G.gemTotal = G.gems.length;
+  placeBerry(STG);
+}
+// the magic berry turns up in a different spot every time you play a stage — never in the part just before the boss
+function placeBerry(STG) {
+  const secW = STG.sections.map(sec => Math.max(...sec.map(r => r.length)));
+  const keep = 2 + (STG.sections.helpers || 0); // boss arena + goal + the helper sections in front of the arena
+  const endTx = secW.slice(0, -keep).reduce((a, b) => a + b, 0) - 4;
+  const startTx = Math.floor(G.start.x / TS) + 14;
+  const free = (tx, ty) => getT(tx, ty) === '.';
+  const near = (x, list, d) => list.some(o => Math.abs(o.x - x) < d);
+  const spots = [];
+  for (let tx = startTx; tx < endTx; tx++) for (let ty = 3; ty < LH - 1; ty++) {
+    if (!isSolidStatic(tx, ty + 1) || !isSolidStatic(tx - 1, ty + 1) || !isSolidStatic(tx + 1, ty + 1)) continue; // on solid floor
+    if (!free(tx, ty) || !free(tx, ty - 1) || !free(tx, ty - 2) || !free(tx - 1, ty) || !free(tx + 1, ty)) continue; // room to grab it
+    const x = tx * TS + TS / 2;
+    if (near(x, G.zaps, TS * 3) || near(x, G.springs, TS * 2) || near(x, G.cannons, TS * 4) || near(x, G.checks, TS * 2) ||
+        near(x, G.signs, TS * 2) || near(x, G.lava.map(l => ({ x: l.tx * TS })), TS * 3) || near(x, G.icicles, TS * 2) ||
+        near(x, G.enemySpawns.map(e => ({ x: e.x + e.w / 2 })), TS * 3)) continue;
+    spots.push({ x, y: ty * TS + TS / 2 });
+  }
+  if (!spots.length) return;
+  const s = spots[Math.floor(Math.random() * spots.length)];
+  G.berries.push({ x: s.x, y: s.y, t: Math.random() * 6, got: false });
 }
 
 function newGame() {
@@ -478,8 +501,7 @@ function tryStand(p) {
 function hurtPlayer(n, fromX, flyer) {
   const p = G.player;
   if (p.inv > 0 || G.state !== 'play') return false;
-  if (p.big && !flyer) return false; // big from the magic berry: nothing hurts you except a flying villain
-  if (p.big) { // the magic berry takes the hit instead: you shrink back, no heart lost
+  if (p.big) { // big from the magic berry: ANY hit just shrinks you back to normal, no heart lost
     p.big = false; p.inv = 1.4; p.launch = false; G.shake = Math.max(G.shake, 8); G.hitstop = 0.08;
     [880, 660, 440].forEach((f, i) => tone(f, f * 0.8, 0.1, 'square', 0.05, i * 0.07));
     burst(p.x + p.w / 2, p.y + p.h / 2, 16, '#FF4FA0'); addText(p.x + p.w / 2, p.y - 20, 'SAVED!', '#FF8AC4');
