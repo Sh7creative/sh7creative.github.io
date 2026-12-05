@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Money Tracker</title>
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money">
+<meta name="theme-color" content="#0f6e63">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.json">
+<style>
+:root{
+  --bg:#f5f4f0; --surface:#ffffff; --ink:#1c1b19; --muted:#6a675f; --line:#e4e1d8;
+  --accent:#0f6e63; --accent-ink:#ffffff; --track:#ebe8e0; --bar:#2f7fd1;
+  --good:#0aac23; --good-text:#006c10; --warn:#fbb315; --crit:#dc3c3d; --crit-text:#b32526;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#121211; --surface:#1c1c1a; --ink:#f1efe9; --muted:#a19d93; --line:#32312d;
+  --accent:#3fb5a6; --accent-ink:#06211e; --track:#2b2a27; --bar:#5a9fe6;
+  --good-text:#53c556; --crit-text:#f07a7a;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Arabic",sans-serif;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+.wrap{max-width:780px;margin:0 auto;padding:0 14px}
+.top{display:flex;align-items:center;justify-content:space-between;height:54px}
+.brand{font-weight:700;font-size:17px;letter-spacing:.2px}
+.monthnav{display:flex;align-items:center;gap:4px}
+.monthnav b{min-width:112px;text-align:center;font-weight:600}
+button{font:inherit;color:inherit;cursor:pointer}
+.ib{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:34px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:9px 14px;font-weight:600}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.danger{color:var(--crit-text)}
+.btn.sm{padding:6px 10px;font-size:13px}
+main{padding-top:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+h2{font-size:16px;margin:0 0 10px}
+h3{font-size:14px;margin:16px 0 8px}
+p{margin:0 0 10px}
+.muted{color:var(--muted)} .small{font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-bottom:14px}
+@media(min-width:620px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.tile .l{font-size:12px;color:var(--muted)}
+.tile .v{font-size:21px;font-weight:700;margin-top:2px;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:var(--muted)}
+.meter{margin:12px 0}
+.meter .row{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.meter .name{font-weight:600}
+.meter .nums{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);white-space:nowrap}
+.track{position:relative;height:10px;background:var(--track);border-radius:5px;margin-top:5px}
+.fill{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--bar)}
+.fill.over{background:var(--crit)}
+.pace{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink);opacity:.55}
+.chip{display:inline-block;font-size:12px;font-weight:600;border-radius:20px;padding:1px 8px;border:1px solid var(--line);white-space:nowrap}
+.chip.good{color:var(--good-text)} .chip.warn{color:var(--ink);border-color:var(--warn)} .chip.crit{color:var(--crit-text);border-color:var(--crit)}
+.trend{display:flex;align-items:flex-end;gap:10px;height:130px;padding-top:18px}
+.trend .col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px;cursor:pointer}
+.trend .b{width:100%;max-width:46px;background:var(--bar);border-radius:4px 4px 0 0;min-height:2px}
+.trend .col.sel .b{outline:2px solid var(--ink);outline-offset:2px}
+.trend .n{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.trend .m{font-size:12px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:9px 10px;width:100%}
+textarea{min-height:150px;resize:vertical;direction:auto;unicode-bidi:plaintext}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rowflex{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.fixedrow{display:grid;grid-template-columns:1fr 120px 34px;gap:8px;margin-bottom:8px}
+.budrow{display:grid;grid-template-columns:1fr 120px;gap:8px;align-items:center;margin-bottom:8px}
+.tx{display:flex;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.tx:last-child{border-bottom:0}
+.tx .who{font-weight:600;unicode-bidi:plaintext;overflow-wrap:anywhere}
+.tx .amt{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.tx .amt.in{color:var(--good-text)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--line)}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr.click{cursor:pointer} tr.sel td{font-weight:700}
+.score{display:flex;align-items:center;gap:16px}
+.score .big{font-size:44px;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+ul.issues{list-style:none;margin:0;padding:0}
+ul.issues li{padding:10px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:26px 1fr;gap:6px}
+ul.issues li:last-child{border-bottom:0}
+ul.issues .t{font-weight:600}
+nav{position:fixed;left:0;right:0;bottom:0;background:var(--surface);border-top:1px solid var(--line);z-index:6;padding-bottom:env(safe-area-inset-bottom)}
+nav .wrap{display:flex}
+nav button{flex:1;border:0;background:none;padding:9px 0 8px;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:1px}
+nav button span{font-size:19px;line-height:1.1}
+nav button.on{color:var(--accent);font-weight:700}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);width:min(440px,92vw);padding:18px}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+pre.body{white-space:pre-wrap;background:var(--bg);border-radius:9px;padding:10px;font:12px/1.5 inherit;max-height:130px;overflow:auto;unicode-bidi:plaintext;margin:10px 0 0}
+.note{border-left:3px solid var(--accent);padding:8px 12px;background:var(--bg);border-radius:0 9px 9px 0;font-size:13px;margin:10px 0}
+.hide{display:none!important}
+@media print{header,nav,.noprint{display:none!important}body{background:#fff;padding:0}.card,.tile{break-inside:avoid;border-color:#ccc}}
+</style>
+</head>
+<body>
+<header><div class="wrap top">
+  <div class="brand">Money Tracker</div>
+  <div class="monthnav"><button class="ib" id="prevM" aria-label="Previous month">‹</button><b id="monthLabel"></b><button class="ib" id="nextM" aria-label="Next month">›</button></div>
+</div></header>
+
+<main class="wrap">
+  <section id="tab-home"></section>
+  <section id="tab-import" class="hide"></section>
+  <section id="tab-tx" class="hide"></section>
+  <section id="tab-plan" class="hide"></section>
+  <section id="tab-report" class="hide"></section>
+</main>
+
+<nav><div class="wrap">
+  <button data-tab="home" class="on"><span>◔</span>Overview</button>
+  <button data-tab="import"><span>✉</span>Messages</button>
+  <button data-tab="tx"><span>≣</span>Transactions</button>
+  <button data-tab="plan"><span>◎</span>Plan</button>
+  <button data-tab="report"><span>▤</span>Report</button>
+</div></nav>
+
+<dialog id="dlg"></dialog>
+
+<script src="parser.js"></script>
+<script>
+'use strict';
+/* ---------- categories ---------- */
+const SPEND = {
+  groceries:{n:'Groceries',i:'🛒',w:24,ess:1}, dining:{n:'Restaurants & cafés',i:'🍽️',w:9},
+  transport:{n:'Transport & fuel',i:'⛽',w:13,ess:1}, bills:{n:'Bills & utilities',i:'💡',w:12,ess:1},
+  shopping:{n:'Shopping',i:'🛍️',w:10}, health:{n:'Health',i:'💊',w:5,ess:1},
+  entertainment:{n:'Entertainment',i:'🎬',w:5}, education:{n:'Education',i:'📚',w:5,ess:1},
+  cash:{n:'Cash withdrawals',i:'🏧',w:5}, transfers:{n:'Transfers to people',i:'↗️',w:4}, other:{n:'Other',i:'📦',w:8}
+};
+const EXTRA = {
+  installments:{n:'Installments & loans',i:'🏦'}, investment:{n:'Investment',i:'📈'},
+  salary:{n:'Salary',i:'💰'}, income_other:{n:'Other income',i:'➕'}, refund:{n:'Refund',i:'↩️'},
+  ignore:{n:'Ignore (own-account move)',i:'🚫'}
+};
+const CAT = Object.assign({}, SPEND, EXTRA);
+const DEBIT_CATS = Object.keys(SPEND).concat(['installments','investment','ignore']);
+const CREDIT_CATS = ['salary','income_other','refund','ignore'];
+
+/* ---------- state ---------- */
+const KEY = 'money_tracker_v1';
+let S = load();
+function load(){
+  let s = {};
+  try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){}
+  return Object.assign({currency:'SAR', salary:0, otherIncome:0, fixed:[], budgets:{}, tx:[], rules:{}, planSet:false}, s);
+}
+function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
+
+const pad = n => (n<10?'0':'')+n;
+const now = new Date();
+const thisYM = now.getFullYear()+'-'+pad(now.getMonth()+1);
+let ym = thisYM, tab = 'home', txFilter = {q:'', cat:''}, importMsg = '';
+
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { v = parseFloat(String(v).replace(/,/g,'')); return isFinite(v) && v>0 ? v : 0; };
+const fmt = (v,cur) => new Intl.NumberFormat('en-US',{maximumFractionDigits: Math.abs(v)>=100?0:2}).format(v)+' '+(cur||S.currency);
+const n0 = v => new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(v);
+const short = v => v>=1e6 ? (v/1e6).toFixed(1)+'M' : v>=1000 ? (v/1000).toFixed(1)+'k' : String(Math.round(v));
+const ymLabel = k => new Date(+k.slice(0,4), +k.slice(5,7)-1, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
+const ymShort = k => new Date(+k.slice(0,4), +k.slice(5,7)-1, 1).toLocaleDateString('en-US',{month:'short'});
+const shiftYM = (k,d) => { const dt = new Date(+k.slice(0,4), +k.slice(5,7)-1+d, 1); return dt.getFullYear()+'-'+pad(dt.getMonth()+1); };
+const daysIn = k => new Date(+k.slice(0,4), +k.slice(5,7), 0).getDate();
+const fixedTotal = () => S.fixed.reduce((a,f)=>a+num(f.amount),0);
+const plannedIncome = () => num(S.salary)+num(S.otherIncome);
+const merchantKey = m => String(m||'').toLowerCase().replace(/\s+/g,' ').trim();
+
+/* ---------- month maths ---------- */
+function monthData(k){
+  const all = S.tx.filter(t => t.date.slice(0,7)===k);
+  const foreign = all.filter(t => t.cur && t.cur!==S.currency && t.cat!=='ignore');
+  const tx = all.filter(t => t.cat!=='ignore' && (!t.cur || t.cur===S.currency));
+  const by = {}; let credits=0, refunds=0, salarySeen=false;
+  tx.forEach(t => {
+    if (t.type==='credit'){ if (t.cat==='refund') refunds+=t.amount; else { credits+=t.amount; if (t.cat==='salary') salarySeen=true; } }
+    else by[t.cat] = (by[t.cat]||0)+t.amount;
+  });
+  const planned = plannedIncome();
+  const income = Math.max(credits, planned);
+  const fixedPlanned = fixedTotal();
+  const fixedUsed = Math.max(by.installments||0, fixedPlanned);
+  const invested = by.investment||0;
+  let variable = 0; Object.keys(SPEND).forEach(c => variable += by[c]||0);
+  variable = Math.max(0, variable-refunds);
+  const inProgress = k===thisYM;
+  const dayFrac = inProgress ? now.getDate()/daysIn(k) : (k>thisYM ? 0 : 1);
+  const left = income-fixedUsed-variable-invested;
+  const saved = income-fixedUsed-variable; // includes money invested
+  const projVariable = inProgress && dayFrac>0.15 ? variable/dayFrac : variable;
+  return {k, all, tx, foreign, by, credits, refunds, salarySeen, income, planned, fixedPlanned, fixedUsed, invested, variable, left, saved, inProgress, dayFrac, projVariable,
+          projSaved: income-fixedUsed-projVariable, count: all.length};
+}
+function monthsWithData(){
+  const set = {}; S.tx.forEach(t => set[t.date.slice(0,7)] = 1);
+  return Object.keys(set).sort();
+}
+const budget = c => num(S.budgets[c]);
+const isOver = (s,b) => b>0 && s > b*1.03+1; // ignore trivial overshoot
+const totalSpendBudget = () => Object.keys(SPEND).reduce((a,c)=>a+budget(c),0);
+
+/* ---------- plan suggestion ---------- */
+function round10(v){ return Math.max(0, Math.round(v/10)*10); }
+function suggestPlan(){
+  let income = plannedIncome();
+  const hist = monthsWithData().filter(k => k<thisYM).map(monthData).filter(d => d.tx.length>=8).slice(-6);
+  if (!income && hist.length) income = hist.reduce((a,d)=>a+d.credits,0)/hist.length;
+  if (!income) return null;
+  const disposable = Math.max(0, income-fixedTotal());
+  let saveTotal = Math.min(0.20*income, 0.35*disposable);
+  let R = disposable-saveTotal;
+  const out = {};
+  Object.keys(SPEND).forEach(c => out[c] = SPEND[c].w/100*R);
+  if (hist.length){
+    const avg = c => hist.reduce((a,d)=>a+(d.by[c]||0),0)/hist.length;
+    Object.keys(SPEND).forEach(c => {
+      const t = out[c], a = avg(c);
+      // essentials follow your real life (within limits); the rest is capped at the guide amount
+      out[c] = SPEND[c].ess ? Math.min(Math.max(a, 0.6*t), 1.4*t) : Math.min(a || t, t);
+    });
+    let sum = Object.values(out).reduce((a,b)=>a+b,0);
+    if (sum > R){ const f = R/sum; Object.keys(out).forEach(c => out[c]*=f); }
+    else saveTotal += R-sum; // what you don't need goes to savings
+  }
+  Object.keys(out).forEach(c => out[c] = round10(out[c]));
+  out.savings = round10(saveTotal/2); out.investment = round10(saveTotal/2);
+  return {budgets:out, income, disposable, usedHistory:hist.length};
+}
+
+/* ---------- report ---------- */
+function meterStatus(spent, bud, d){
+  if (!bud) return spent>0 ? ['warn','! No budget'] : ['', ''];
+  if (isOver(spent,bud)) return ['crit','✕ Over by '+fmt(spent-bud)];
+  if (d.inProgress && spent > bud*d.dayFrac*1.15 && spent > bud*0.3) return ['warn','! Ahead of pace'];
+  return ['good','✓ On track'];
+}
+function buildReport(k){
+  const d = monthData(k), prev = monthData(shiftYM(k,-1));
+  const issues = [], wins = [];
+  const totB = totalSpendBudget(); let over = 0;
+  const topIn = c => { const m = {}; d.tx.filter(t=>t.type==='debit'&&t.cat===c).forEach(t => { const n=t.merchant||SPEND[c].n; m[n]=(m[n]||0)+t.amount; });
+    const e = Object.entries(m).sort((a,b)=>b[1]-a[1])[0]; return e ? e : null; };
+  Object.keys(SPEND).forEach(c => {
+    const s = d.by[c]||0, b = budget(c);
+    if (isOver(s,b)){ over += s-b; const t = topIn(c);
+      issues.push({sev:3+(s-b)/Math.max(1,totB)*10, ic:'✕', t:`${SPEND[c].n}: over budget by ${fmt(s-b)}`, x:`You planned ${fmt(b)} and spent ${fmt(s)}.`+(t&&t[0]!==SPEND[c].n?` Biggest part: ${t[0]} (${fmt(t[1])}).`:'')}); }
+    else if (b && d.inProgress && s > b*d.dayFrac*1.15 && s > b*0.3)
+      issues.push({sev:2, ic:'!', t:`${SPEND[c].n}: spending too fast`, x:`${fmt(s)} of ${fmt(b)} used with ${Math.round((1-d.dayFrac)*100)}% of the month left. At this pace you reach about ${fmt(s/d.dayFrac)}.`});
+    else if (b && s>0 && s <= b*0.85 && !d.inProgress) wins.push(`${SPEND[c].n}: ${fmt(b-s)} under budget`);
+    else if (!b && s>0 && S.planSet) issues.push({sev:1.2, ic:'!', t:`${SPEND[c].n}: ${fmt(s)} spent with no budget`, x:'Give this category an amount in the Plan tab so it is tracked.'});
+  });
+  const target = budget('savings')+budget('investment');
+  const savedNow = d.inProgress ? d.projSaved : d.saved;
+  if (d.income>0 && target>0){
+    if (savedNow < target*0.95) issues.push({sev:3.5, ic:'✕', t:`Savings ${d.inProgress?'heading':'came in'} ${fmt(target-Math.max(savedNow,0))} below target`,
+      x: savedNow<0 ? `You ${d.inProgress?'are on course to spend':'spent'} ${fmt(-savedNow)} more than you earned.` : `Target ${fmt(target)}, ${d.inProgress?'projected':'actual'} ${fmt(savedNow)} (${Math.round(savedNow/d.income*100)}% of income).`});
+    else wins.push(`Savings target ${d.inProgress?'on course':'met'}: ${fmt(savedNow)} (${Math.round(savedNow/d.income*100)}% of income)`);
+  }
+  if (budget('investment')>0 && !d.inProgress && d.invested < budget('investment')*0.9)
+    issues.push({sev:1.5, ic:'!', t:`Investment: ${fmt(d.invested)} moved, plan was ${fmt(budget('investment'))}`, x:'No matching investment transfers were seen in your messages. If you did invest, set that transaction\'s category to Investment.'});
+  const ratio = d.income ? d.fixedUsed/d.income : 0;
+  if (ratio > 0.33) issues.push({sev: ratio>0.4?3:1.8, ic: ratio>0.4?'✕':'!', t:`Installments take ${Math.round(ratio*100)}% of your income`, x:'Above about one third, little room is left for living costs and saving. Avoid new installments until some finish.'});
+  const dining = d.tx.filter(t=>t.type==='debit'&&t.cat==='dining');
+  if (dining.length >= 12) issues.push({sev:1.6, ic:'!', t:`${dining.length} restaurant, café and delivery purchases`, x:`They add up to ${fmt(d.by.dining)} (average ${fmt(d.by.dining/dining.length)} each). Small frequent purchases are easy to miss.`});
+  if (d.variable>0 && (d.by.cash||0) > d.variable*0.15) issues.push({sev:1.4, ic:'!', t:`${fmt(d.by.cash)} withdrawn as cash`, x:'Cash cannot be tracked from messages, so the app does not know where it went.'});
+  if (d.variable>0 && (d.by.other||0) > d.variable*0.2) issues.push({sev:1.3, ic:'!', t:`${fmt(d.by.other)} is not categorised`, x:'Open Transactions, filter by Other and set the category. The app remembers each merchant.'});
+  if (!d.credits && d.count) issues.push({sev:1, ic:'!', t:'No income message found this month', x: d.planned ? `The report uses your planned income of ${fmt(d.planned)}.` : 'Enter your salary in the Plan tab.'});
+  if (d.foreign.length) issues.push({sev:1, ic:'!', t:`${d.foreign.length} foreign-currency transaction(s) not counted`, x:'Open each one in Transactions and enter the amount in '+S.currency+'.'});
+  if (prev.count && !d.inProgress) Object.keys(SPEND).forEach(c => {
+    const a = d.by[c]||0, b = prev.by[c]||0;
+    if (b>0 && a > b*1.3 && a-b > Math.max(50, d.variable*0.04)) issues.push({sev:1.1, ic:'↑', t:`${SPEND[c].n} rose ${Math.round((a/b-1)*100)}% from last month`, x:`${fmt(b)} → ${fmt(a)}.`});
+  });
+  issues.sort((a,b)=>b.sev-a.sev);
+  // score
+  let score = 100;
+  if (totB) score -= Math.min(45, 90*over/totB);
+  if (target>0) score -= Math.min(35, 35*Math.max(0,target-savedNow)/target);
+  score -= ratio>0.4 ? 10 : ratio>0.33 ? 5 : 0;
+  if (d.variable>0 && (d.by.other||0) > d.variable*0.25) score -= 5;
+  score = Math.max(0, Math.round(score));
+  const verdict = !S.planSet ? 'No plan yet' : score>=85 ? 'On plan' : score>=65 ? 'Mostly on plan' : score>=40 ? 'Off plan' : 'Far off plan';
+  const merch = {}; d.tx.filter(t=>t.type==='debit'&&t.cat!=='installments'&&t.cat!=='investment').forEach(t => { const n=t.merchant||CAT[t.cat].n; (merch[n]=merch[n]||{a:0,c:0}); merch[n].a+=t.amount; merch[n].c++; });
+  const top = Object.entries(merch).sort((a,b)=>b[1].a-a[1].a).slice(0,6);
+  const biggest = d.tx.filter(t=>t.type==='debit'&&SPEND[t.cat]).sort((a,b)=>b.amount-a.amount)[0];
+  return {d, issues, wins, score, verdict, top, biggest, target, savedNow};
+}
+
+/* ---------- rendering ---------- */
+const $ = id => document.getElementById(id);
+function render(){
+  $('monthLabel').textContent = ymLabel(ym);
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.tab===tab));
+  ['home','import','tx','plan','report'].forEach(t => $('tab-'+t).classList.toggle('hide', t!==tab));
+  ({home:renderHome, import:renderImport, tx:renderTx, plan:renderPlan, report:renderReport})[tab]();
+}
+function meters(d){
+  let h = '';
+  Object.keys(SPEND).forEach(c => {
+    const s = d.by[c]||0, b = budget(c); if (!s && !b) return;
+    const [cls, lab] = meterStatus(s,b,d);
+    const pct = b ? Math.min(100, s/b*100) : (s?100:0);
+    h += `<div class="meter" title="${esc(SPEND[c].n)}: ${fmt(s)} spent${b?' of '+fmt(b):''}">
+      <div class="row"><span class="name">${SPEND[c].i} ${SPEND[c].n}</span><span class="nums">${fmt(s)}${b?' / '+fmt(b):''}</span></div>
+      <div class="track"><div class="fill ${cls==='crit'?'over':''}" style="width:${pct}%"></div>${d.inProgress&&b?`<div class="pace" style="left:${d.dayFrac*100}%" title="Today"></div>`:''}</div>
+      ${lab?`<div style="margin-top:5px"><span class="chip ${cls}">${lab}</span></div>`:''}</div>`;
+  });
+  return h || '<p class="muted">No spending recorded for this month.</p>';
+}
+function trend(){
+  const ks = []; for (let i=5;i>=0;i--) ks.push(shiftYM(ym, -i));
+  const vals = ks.map(k => { const d = monthData(k); return d.variable + (d.count? d.fixedUsed : 0) ; });
+  const max = Math.max(1, ...vals);
+  return `<div class="trend">${ks.map((k,i)=>`<div class="col ${k===ym?'sel':''}" data-ym="${k}" title="${ymLabel(k)}: ${fmt(vals[i])} spent">
+    <div class="n">${vals[i]?short(vals[i]):''}</div><div class="b" style="height:${vals[i]/max*78}%"></div><div class="m">${ymShort(k)}</div></div>`).join('')}</div>`;
+}
+function renderHome(){
+  const d = monthData(ym);
+  if (!S.tx.length && !S.planSet){
+    $('tab-home').innerHTML = `<div class="card"><h2>Welcome</h2>
+      <p>This app reads your bank SMS messages (any bank, English or Arabic), builds your monthly financial statement, suggests a spending plan and reports how well you follow it.</p>
+      <p class="muted small">Everything stays on this device. Nothing is uploaded.</p>
+      <div class="rowflex"><button class="btn pri" data-go="plan">1. Enter salary &amp; installments</button><button class="btn" data-go="import">2. Add bank messages</button><button class="btn" id="demoBtn">Try with sample data</button></div></div>`;
+    return;
+  }
+  const leftLabel = d.inProgress ? 'Left to spend' : 'Left over';
+  const safe = d.left - (budget('savings')+budget('investment')-d.invested);
+  $('tab-home').innerHTML = `
+  <div class="tiles">
+    <div class="tile"><div class="l">Income</div><div class="v">${fmt(d.income)}</div><div class="s">${d.credits>=d.planned&&d.credits>0?'from messages':'planned'}</div></div>
+    <div class="tile"><div class="l">Installments</div><div class="v">${fmt(d.fixedUsed)}</div><div class="s">${d.income?Math.round(d.fixedUsed/d.income*100)+'% of income':''}</div></div>
+    <div class="tile"><div class="l">Spent</div><div class="v">${fmt(d.variable)}</div><div class="s">${totalSpendBudget()?'of '+fmt(totalSpendBudget())+' planned':d.tx.filter(t=>t.type==='debit').length+' purchases'}</div></div>
+    <div class="tile"><div class="l">${leftLabel}</div><div class="v" style="${d.left<0?'color:var(--crit-text)':''}">${fmt(d.left)}</div><div class="s">${d.inProgress&&S.planSet?fmt(Math.max(0,safe))+' after savings goal':'saved '+(d.income?Math.round(d.saved/d.income*100):0)+'%'}</div></div>
+  </div>
+  <div class="card"><h2>Plan vs. actual — ${ymLabel(ym)}</h2>
+    ${S.planSet?'':'<div class="note">No plan yet. <a href="#" data-go="plan">Create your monthly plan</a> to see budgets here.</div>'}
+    ${d.inProgress&&S.planSet?`<p class="muted small">The dark line on each bar marks today (${Math.round(d.dayFrac*100)}% of the month).</p>`:''}
+    ${meters(d)}</div>
+  <div class="card"><h2>Total spending, last 6 months</h2>${trend()}</div>
+  <div class="card"><h2>Latest transactions</h2>${d.all.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(txRow).join('')||'<p class="muted">None this month.</p>'}
+    <div style="margin-top:10px"><button class="btn sm" data-go="tx">See all</button> <button class="btn sm" data-go="report">Open monthly report</button></div></div>`;
+}
+function txRow(t){
+  const c = CAT[t.cat]||CAT.other, foreign = t.cur && t.cur!==S.currency;
+  return `<div class="tx" data-id="${esc(t.id)}"><div><div class="who">${esc(t.merchant||c.n)}</div>
+    <div class="muted small">${c.i} ${c.n} · ${esc(t.date)} · ${esc(t.bank||'')}${foreign?' · <b>foreign currency, not counted</b>':''}</div></div>
+    <div class="amt ${t.type==='credit'?'in':''}">${t.type==='credit'?'+':'−'}${fmt(t.amount,t.cur||S.currency)}</div></div>`;
+}
+function renderImport(){
+  const months = monthsWithData();
+  $('tab-import').innerHTML = `
+  <div class="card"><h2>Import all past messages</h2>
+    <p><b>iPhone:</b> connect the iPhone to your PC, open iTunes (or Apple Devices), untick <i>Encrypt local backup</i> and click <i>Back Up Now</i>. Then double-click <b>Get_iPhone_Messages.bat</b> in the Money Tracker folder. It saves <b>iphone_bank_messages.xml</b> with only your money messages. Choose that file here. On the iPhone itself, tap Choose File → Browse → OneDrive (or iCloud Drive) and pick the same file.</p>
+    <p class="muted small"><b>Android:</b> the free app SMS Backup &amp; Restore makes the same kind of .xml file.</p>
+    <input type="file" id="file" accept=".xml,.txt,.csv,text/xml,text/plain">
+    <p class="muted small" style="margin-top:8px">The file is read on this device only. Importing the same file again is safe: messages already added are not counted twice.</p></div>
+  <div class="card"><h2>New messages from iPhone</h2>
+    <p class="muted small">iPhone does not let apps read SMS, but the Shortcuts app can save each bank message to a file as it arrives:</p>
+    <ol class="small" style="margin:0 0 10px;padding-left:20px">
+      <li>Shortcuts → Automation → <b>+</b> → <b>Message</b> → Message Contains: a word every bank message has (for example <b>SAR</b> or <b>مبلغ</b>) → Run Immediately.</li>
+      <li>Add action <b>Text</b> with three lines: <code>@@ </code>Current Date (format: Custom, <code>yyyy-MM-dd</code>), then Shortcut Input, then an empty line.</li>
+      <li>Add action <b>Append to Text File</b> → file <code>bank_sms.txt</code>.</li>
+      <li>Once a month, choose <b>bank_sms.txt</b> with the button above (or copy its text into the box below).</li>
+    </ol></div>
+  <div class="card"><h2>Paste messages</h2>
+    <p class="muted small">Paste one or many bank messages. Leave an empty line between messages.</p>
+    <textarea id="paste" placeholder="Purchase of SAR 45.50 at PANDA on 01/12/2026 ...&#10;&#10;شراء عبر نقاط البيع مبلغ: SAR 120 لدى: ..."></textarea>
+    <div class="grid2"><div><label>If a message has no date, use</label><input type="date" id="fallbackDate" value="${SmsParser.today()}"></div><div><label>Main currency</label><input id="cur2" value="${esc(S.currency)}" maxlength="3"></div></div>
+    <div class="rowflex" style="margin-top:12px"><button class="btn pri" id="readBtn">Read messages</button><button class="btn" id="addManual">Add a transaction by hand</button><button class="btn" id="demoBtn">Load sample data</button></div>
+    ${importMsg?`<div class="note">${importMsg}</div>`:''}</div>
+  <div class="card"><h2>Your data</h2>
+    <p>${S.tx.length} transactions across ${months.length} month(s)${months.length?` (${ymLabel(months[0])} – ${ymLabel(months[months.length-1])})`:''}.</p>
+    <div class="rowflex"><button class="btn sm" id="exportBtn">Save backup file</button><label class="btn sm" style="margin:0;color:var(--ink)">Restore backup<input type="file" id="restore" accept=".json" class="hide"></label><button class="btn sm danger" id="wipeBtn">Delete everything</button></div></div>`;
+}
+function renderTx(){
+  const d = monthData(ym);
+  let list = d.all.slice().sort((a,b)=>b.date.localeCompare(a.date));
+  if (txFilter.cat) list = list.filter(t => t.cat===txFilter.cat);
+  if (txFilter.q){ const q = txFilter.q.toLowerCase(); list = list.filter(t => (t.merchant+' '+t.body+' '+t.bank).toLowerCase().includes(q)); }
+  $('tab-tx').innerHTML = `<div class="card"><h2>Transactions — ${ymLabel(ym)}</h2>
+    <div class="grid2"><input id="q" placeholder="Search" value="${esc(txFilter.q)}"><select id="fcat"><option value="">All categories</option>${Object.keys(CAT).map(c=>`<option value="${c}" ${txFilter.cat===c?'selected':''}>${CAT[c].n}</option>`).join('')}</select></div>
+    <p class="muted small" style="margin-top:10px">${list.length} shown. Tap one to fix its category; the app remembers the merchant.</p>
+    <div id="txlist">${list.map(txRow).join('')||'<p class="muted">Nothing here. Add messages in the Messages tab.</p>'}</div></div>`;
+}
+function renderPlan(){
+  const inc = plannedIncome(), fx = fixedTotal(), disp = inc-fx;
+  const alloc = totalSpendBudget()+budget('savings')+budget('investment');
+  $('tab-plan').innerHTML = `
+  <div class="card"><h2>Your income</h2>
+    <div class="grid2"><div><label>Monthly salary</label><input inputmode="decimal" id="salary" value="${S.salary||''}" placeholder="0"></div><div><label>Other monthly income</label><input inputmode="decimal" id="otherIncome" value="${S.otherIncome||''}" placeholder="0"></div></div>
+    <label>Currency</label><input id="cur" value="${esc(S.currency)}" maxlength="3" style="max-width:120px"></div>
+  <div class="card"><h2>Monthly installments &amp; fixed payments</h2>
+    <p class="muted small">Loans, car, rent, school fees — anything fixed every month.</p>
+    <div id="fixedList">${S.fixed.map((f,i)=>`<div class="fixedrow"><input data-fi="${i}" data-f="name" value="${esc(f.name)}" placeholder="Name"><input data-fi="${i}" data-f="amount" inputmode="decimal" value="${f.amount||''}" placeholder="Amount"><button class="ib" data-del="${i}" aria-label="Remove">✕</button></div>`).join('')}</div>
+    <button class="btn sm" id="addFixed">+ Add installment</button>
+    <p style="margin-top:12px"><b>${fmt(fx)}</b> fixed${inc?` · ${Math.round(fx/inc*100)}% of income · <b>${fmt(disp)}</b> left to plan`:''}</p></div>
+  <div class="card"><h2>Monthly plan</h2>
+    <p class="muted small">Tap Suggest and the app splits what is left after installments: about 20% of income to savings and investment, the rest across living costs. Once you have past months of messages, it uses your real spending for essentials and caps the rest. Then adjust any number.</p>
+    <div class="rowflex" style="margin-bottom:12px"><button class="btn pri" id="suggestBtn">Suggest a plan</button><span class="muted small" id="planNote"></span></div>
+    ${Object.keys(SPEND).map(c=>`<div class="budrow"><span>${SPEND[c].i} ${SPEND[c].n}</span><input inputmode="decimal" data-b="${c}" value="${S.budgets[c]||''}" placeholder="0"></div>`).join('')}
+    <h3>Put aside</h3>
+    <div class="budrow"><span>🛟 Savings / emergency fund</span><input inputmode="decimal" data-b="savings" value="${S.budgets.savings||''}" placeholder="0"></div>
+    <div class="budrow"><span>📈 Investment</span><input inputmode="decimal" data-b="investment" value="${S.budgets.investment||''}" placeholder="0"></div>
+    <p style="margin-top:12px" id="allocLine">${allocLine(alloc, disp)}</p>
+    <p class="muted small">This is a budgeting guide, not financial advice. The app does not recommend what to invest in.</p></div>`;
+}
+function allocLine(alloc, disp){
+  const diff = disp-alloc;
+  return `Planned <b>${fmt(alloc)}</b> of ${fmt(disp)} available · ` + (Math.abs(diff)<1 ? '<span class="chip good">✓ Fully planned</span>' : diff>0 ? `<span class="chip warn">! ${fmt(diff)} not assigned</span>` : `<span class="chip crit">✕ ${fmt(-diff)} more than you have</span>`);
+}
+function renderReport(){
+  const months = monthsWithData();
+  const r = buildReport(ym), d = r.d;
+  const rows = months.slice().reverse().map(k => { const x = buildReport(k);
+    return `<tr class="click ${k===ym?'sel':''}" data-ym="${k}"><td>${ymLabel(k)}${x.d.inProgress?' <span class="muted small">(so far)</span>':''}</td><td class="num">${short(x.d.income)}</td><td class="num">${short(x.d.variable+x.d.fixedUsed)}</td><td class="num">${short(x.d.saved)}</td><td class="num">${S.planSet?x.score:'–'}</td></tr>`; }).join('');
+  const cls = r.score>=85?'good':r.score>=65?'warn':'crit';
+  $('tab-report').innerHTML = `
+  <div class="card"><div class="rowflex" style="justify-content:space-between"><h2 style="margin:0">Monthly report — ${ymLabel(ym)}</h2><button class="btn sm noprint" id="printBtn">Print / save PDF</button></div>
+    ${!d.count?'<p class="muted" style="margin-top:10px">No messages for this month. Pick another month below or add messages.</p>':`
+    <div class="score" style="margin-top:14px"><div class="big">${S.planSet?r.score:'–'}</div><div><span class="chip ${S.planSet?cls:''}">${r.verdict}</span>
+      <div class="muted small" style="margin-top:4px">${S.planSet?'Plan score out of 100'+(d.inProgress?' · month in progress, savings projected':''):'Create a plan to get a score'}</div></div></div>
+    <h3>Statement</h3>
+    <table>
+      <tr><td>Income ${d.credits>=d.planned&&d.credits>0?'':'<span class="muted small">(planned)</span>'}</td><td class="num">${fmt(d.income)}</td></tr>
+      <tr><td>Installments &amp; fixed</td><td class="num">−${fmt(d.fixedUsed)}</td></tr>
+      <tr><td>Living costs ${d.refunds?`<span class="muted small">(after ${fmt(d.refunds)} refunds)</span>`:''}</td><td class="num">−${fmt(d.variable)}</td></tr>
+      <tr><td><b>Saved</b> <span class="muted small">incl. ${fmt(d.invested)} invested</span></td><td class="num"><b>${fmt(d.saved)}</b> ${d.income?`(${Math.round(d.saved/d.income*100)}%)`:''}</td></tr>
+    </table>
+    <h3>What needs attention</h3>
+    ${r.issues.length?`<ul class="issues">${r.issues.map(i=>`<li><span>${i.ic}</span><div><div class="t">${esc(i.t)}</div><div class="muted small">${esc(i.x)}</div></div></li>`).join('')}</ul>`:'<p class="muted">Nothing. You followed the plan.</p>'}
+    ${r.wins.length?`<h3>What went well</h3><ul class="issues">${r.wins.map(w=>`<li><span>✓</span><div>${esc(w)}</div></li>`).join('')}</ul>`:''}
+    <h3>By category <span class="muted small" style="font-weight:400">(${esc(S.currency)}; ✕ = over plan)</span></h3>
+    <table><tr><th>Category</th><th class="num">Spent</th><th class="num">Plan</th><th class="num">Left</th></tr>
+      ${Object.keys(SPEND).filter(c=>(d.by[c]||0)||budget(c)).map(c=>{const s=d.by[c]||0,b=budget(c),df=b-s;return `<tr><td>${SPEND[c].i} ${SPEND[c].n}</td><td class="num">${n0(s)}</td><td class="num">${b?n0(b):'–'}</td><td class="num">${b?(isOver(s,b)?'✕ −'+n0(-df):'✓ '+n0(Math.max(0,df))):''}</td></tr>`;}).join('')}
+    </table>
+    <h3>Where the money went</h3>
+    <table>${r.top.map(([n,v])=>`<tr><td style="unicode-bidi:plaintext">${esc(n)}</td><td class="num muted">${v.c}×</td><td class="num">${fmt(v.a)}</td></tr>`).join('')}</table>
+    ${r.biggest?`<p class="muted small" style="margin-top:10px">Largest single purchase: ${esc(r.biggest.merchant||CAT[r.biggest.cat].n)}, ${fmt(r.biggest.amount)} on ${esc(r.biggest.date)}.</p>`:''}`}
+  </div>
+  <div class="card noprint"><h2>All months</h2>
+    ${months.length?`<table><tr><th>Month</th><th class="num">Income</th><th class="num">Spent</th><th class="num">Saved</th><th class="num">Score</th></tr>${rows}</table><p class="muted small" style="margin-top:8px">Tap a month to open its report.</p>`:'<p class="muted">Reports appear here once messages are added — one for every month found.</p>'}</div>`;
+}
+
+/* ---------- importing ---------- */
+function addParsed(items){ // items: [{body, sender, date}]
+  const ids = new Set(S.tx.map(t=>t.id)); let added=0, dup=0, skipped=0; const months = {};
+  items.forEach(it => {
+    const r = SmsParser.parseMessage(it.body, {sender:it.sender, date:it.date, currency:S.currency});
+    if (!r.ok){ skipped++; return; }
+    const t = r.tx;
+    if (ids.has(t.id)){ dup++; return; }
+    const rule = S.rules[merchantKey(t.merchant)];
+    if (rule && t.merchant && (t.type==='debit') === DEBIT_CATS.includes(rule)) t.cat = rule;
+    ids.add(t.id); S.tx.push(t); added++; months[t.date.slice(0,7)] = 1;
+  });
+  save();
+  const ms = Object.keys(months).sort();
+  importMsg = `<b>${added}</b> transaction(s) added${ms.length?` across ${ms.length} month(s)`:''}. ${skipped} message(s) skipped (not transactions: codes, adverts, declined). ${dup?dup+' already imported.':''}`;
+  if (ms.length && !months[ym]) ym = ms[ms.length-1];
+  return added;
+}
+function pasteItems(text){ // a block may start with an "@@ 2026-12-05" line written by the iPhone Shortcut
+  const fb = $('fallbackDate') ? $('fallbackDate').value : '';
+  return SmsParser.splitMessages(text).map(b => { const m = /^@@\s*(\d{4}-\d{2}-\d{2}).*(?:\r?\n|$)/.exec(b); return m ? {body:b.slice(m[0].length), date:m[1]} : {body:b, date:fb}; });
+}
+function isoFromMs(ms){ const d = new Date(+ms); return isNaN(d) ? '' : d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function importFile(file){
+  const rd = new FileReader();
+  rd.onload = () => {
+    const text = String(rd.result); let items = [];
+    if (/<sms[\s>]/i.test(text)){
+      const doc = new DOMParser().parseFromString(text, 'text/xml');
+      doc.querySelectorAll('sms').forEach(n => { if (n.getAttribute('type')==='2') return; // sent by you
+        items.push({body:n.getAttribute('body')||'', sender:n.getAttribute('address')||'', date:isoFromMs(n.getAttribute('date'))}); });
+    } else items = pasteItems(text);
+    addParsed(items); render();
+  };
+  rd.readAsText(file);
+}
+function sampleMessages(){
+  const out = [], M = [shiftYM(thisYM,-2), shiftYM(thisYM,-1), thisYM];
+  const day = (k,d) => k===thisYM && d>now.getDate() ? 'SKIP' : k+'-'+pad(Math.min(d,28));
+  M.forEach((k,mi) => {
+    const x = 1+mi*0.12;
+    out.push(`إيداع راتب\nمبلغ: 14,000 ر.س\nحساب: 9876*\nفي: ${day(k,1)}`);
+    out.push(`تم خصم قسط التمويل بمبلغ 2,400.00 ر.س من حسابك 9876* بتاريخ ${day(k,1)}`);
+    out.push(`Payment of SAR 1,150.00 for CAR LOAN installment debited from A/C XX9876 on ${day(k,2)}`);
+    [[3,'PANDA RETAIL',412.3],[9,'OTHAIM MARKETS',365.75],[15,'DANUBE',530.2],[22,'PANDA RETAIL',388.6],[26,'TAMIMI MARKETS',290]].forEach(([d,m,a]) =>
+      out.push(`شراء عبر نقاط البيع\nبطاقة: 1234*\nمبلغ: SAR ${(a*x).toFixed(2)}\nلدى: ${m}\nفي: ${day(k,d)} 18:${pad(d)}`));
+    for (let i=0;i<14+mi*3;i++){ const m = ['STARBUCKS','HUNGERSTATION','ALBAIK','JAHEZ','DUNKIN','KUDU'][i%6];
+      out.push(`Purchase of SAR ${(28+((i*17)%60)).toFixed(2)} at ${m} on ${day(k,2+i*2%27)} using card ending 1234. Available balance SAR ${(9000-i*210).toFixed(2)}`); }
+    [[4,'ALDREES',180],[13,'SASCO',165],[21,'ALDREES',190],[8,'UBER',42],[19,'CAREEM',37]].forEach(([d,m,a]) =>
+      out.push(`Purchase of SAR ${a.toFixed(2)} at ${m} on ${day(k,d)} using card ending 1234`));
+    out.push(`سداد فاتورة\nالمفوتر: الشركة السعودية للكهرباء\nمبلغ: SAR ${(310*x).toFixed(2)}\nفي: ${day(k,5)}`);
+    out.push(`سداد فاتورة\nالمفوتر: STC\nمبلغ: SAR 345.00\nفي: ${day(k,6)}`);
+    out.push(`Purchase of SAR ${(640*x*x).toFixed(2)} at NOON on ${day(k,11)} using card ending 1234`);
+    out.push(`Purchase of SAR ${(420*x).toFixed(2)} at JARIR BOOKSTORE on ${day(k,17)} using card ending 1234`);
+    out.push(`شراء عبر الانترنت\nبطاقة: 1234*\nمبلغ: SAR 219.00\nلدى: AMAZON SA\nفي: ${day(k,23)}`);
+    out.push(`Purchase of SAR 96.50 at NAHDI PHARMACY on ${day(k,10)} using card ending 1234`);
+    out.push(`Purchase of SAR 44.99 at NETFLIX on ${day(k,7)} using card ending 1234`);
+    out.push(`سحب نقدي من الصراف\nبطاقة: 1234*\nمبلغ: ${mi===2?1500:800} SAR\nفي: ${day(k,12)}`);
+    out.push(`حوالة صادرة\nمن حساب: 9876*\nمبلغ: 600 ريال\nإلى: محمد خالد\nفي: ${day(k,14)}`);
+    if (mi<2) out.push(`Transfer to ALRAJHI CAPITAL investment account: SAR ${mi?500:1000}.00 debited on ${day(k,3)}`);
+    out.push(`Your OTP is 48${mi}913 for purchase of SAR 300.00 at NOON. Do not share it.`);
+  });
+  return out.filter(m => !m.includes('SKIP'));
+}
+function loadDemo(){
+  if (!S.salary){ S.salary = 14000; S.fixed = [{name:'Home finance', amount:2400},{name:'Car loan', amount:1150}]; }
+  addParsed(sampleMessages().map(b => ({body:b, sender:'AlRajhiBank'})));
+  if (!S.planSet){ const p = suggestPlan(); if (p){ S.budgets = p.budgets; S.planSet = true; } }
+  save(); ym = thisYM; tab = 'home'; render();
+}
+
+/* ---------- transaction dialog ---------- */
+function openTx(id){
+  const isNew = !id;
+  const t = isNew ? {id:'m'+Date.now().toString(36), date: ym===thisYM ? SmsParser.today() : ym+'-01', type:'debit', amount:'', cur:S.currency, merchant:'', cat:'other', bank:'Manual', body:''} : S.tx.find(x=>x.id===id);
+  if (!t) return;
+  const opts = type => (type==='credit'?CREDIT_CATS:DEBIT_CATS).map(c=>`<option value="${c}" ${t.cat===c?'selected':''}>${CAT[c].i} ${CAT[c].n}</option>`).join('');
+  const dlg = $('dlg');
+  dlg.innerHTML = `<h2>${isNew?'Add a transaction':'Edit transaction'}</h2>
+    <label>Type</label><select id="eType"><option value="debit" ${t.type==='debit'?'selected':''}>Money out</option><option value="credit" ${t.type==='credit'?'selected':''}>Money in</option></select>
+    <label>Merchant / person</label><input id="eMerchant" value="${esc(t.merchant)}">
+    <div class="grid2"><div><label>Amount (${esc(S.currency)})${t.cur&&t.cur!==S.currency?` — was ${t.amount} ${esc(t.cur)}`:''}</label><input id="eAmount" inputmode="decimal" value="${t.cur&&t.cur!==S.currency?'':t.amount}"></div><div><label>Date</label><input type="date" id="eDate" value="${esc(t.date)}"></div></div>
+    <label>Category</label><select id="eCat">${opts(t.type)}</select>
+    ${isNew?'':`<label style="display:flex;gap:8px;align-items:center;color:var(--ink)"><input type="checkbox" id="eAll" checked style="width:auto"> Use this category for every transaction from this merchant</label>`}
+    ${t.body?`<pre class="body">${esc(t.body)}</pre>`:''}
+    <div class="rowflex" style="margin-top:14px;justify-content:space-between"><div class="rowflex"><button class="btn pri" id="eSave">Save</button><button class="btn" id="eCancel">Cancel</button></div>${isNew?'':'<button class="btn danger" id="eDel">Delete</button>'}</div>`;
+  dlg.showModal();
+  $('eType').onchange = e => { t.cat = e.target.value==='credit'?'income_other':'other'; $('eCat').innerHTML = opts(e.target.value); };
+  $('eCancel').onclick = () => dlg.close();
+  if (!isNew) $('eDel').onclick = () => { S.tx = S.tx.filter(x=>x.id!==t.id); save(); dlg.close(); render(); };
+  $('eSave').onclick = () => {
+    const amt = num($('eAmount').value);
+    if (amt){ t.amount = amt; t.cur = S.currency; } else if (isNew) { $('eAmount').focus(); return; }
+    t.type = $('eType').value; t.merchant = $('eMerchant').value.trim(); t.date = $('eDate').value || t.date; t.cat = $('eCat').value;
+    if (isNew) S.tx.push(t);
+    else if ($('eAll').checked && t.merchant){ const mk = merchantKey(t.merchant); S.rules[mk] = t.cat; S.tx.forEach(x => { if (x.type===t.type && merchantKey(x.merchant)===mk) x.cat = t.cat; }); }
+    save(); dlg.close(); render();
+  };
+}
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-tab],[data-go],[data-id],[data-ym],[data-del],button,a'); if (!el) return;
+  if (el.dataset.tab){ tab = el.dataset.tab; render(); window.scrollTo(0,0); return; }
+  if (el.dataset.go){ e.preventDefault(); tab = el.dataset.go; render(); window.scrollTo(0,0); return; }
+  if (el.dataset.id){ openTx(el.dataset.id); return; }
+  if (el.dataset.ym){ ym = el.dataset.ym; render(); window.scrollTo(0,0); return; }
+  if (el.dataset.del!==undefined){ S.fixed.splice(+el.dataset.del,1); save(); render(); return; }
+  switch (el.id){
+    case 'prevM': ym = shiftYM(ym,-1); render(); break;
+    case 'nextM': ym = shiftYM(ym,1); render(); break;
+    case 'demoBtn': loadDemo(); break;
+    case 'readBtn': { const v = $('paste').value; if (!v.trim()){ importMsg = 'Paste at least one message first.'; render(); break; }
+      addParsed(pasteItems(v)); render(); break; }
+    case 'addManual': openTx(null); break;
+    case 'addFixed': S.fixed.push({name:'', amount:''}); save(); render(); break;
+    case 'suggestBtn': { const p = suggestPlan();
+      if (!p){ $('planNote').textContent = 'Enter your salary first.'; break; }
+      S.budgets = p.budgets; S.planSet = true; save(); render();
+      $('planNote').textContent = p.usedHistory ? `Based on your salary and ${p.usedHistory} past month(s) of spending.` : 'Based on your salary. It will adapt once past months are imported.'; break; }
+    case 'printBtn': window.print(); break;
+    case 'exportBtn': { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'})); a.download = 'money-tracker-backup.json'; a.click(); break; }
+    case 'wipeBtn': if (confirm('Delete all transactions, plan and settings from this device? This cannot be undone.')){ localStorage.removeItem(KEY); S = load(); importMsg=''; ym = thisYM; render(); } break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target;
+  if (el.id==='file' && el.files[0]) return importFile(el.files[0]);
+  if (el.id==='restore' && el.files[0]){ const rd = new FileReader(); rd.onload = () => { try { const o = JSON.parse(rd.result); if (!Array.isArray(o.tx)) throw 0; localStorage.setItem(KEY, JSON.stringify(o)); S = load(); importMsg = 'Backup restored.'; } catch(x){ importMsg = 'That file is not a Money Tracker backup.'; } render(); }; rd.readAsText(el.files[0]); return; }
+  if (el.id==='salary' || el.id==='otherIncome'){ S[el.id] = num(el.value); save(); render(); return; }
+  if (el.id==='cur' || el.id==='cur2'){ const c = el.value.trim().toUpperCase(); if (/^[A-Z]{3}$/.test(c)){ S.currency = c; save(); } render(); return; }
+  if (el.dataset.fi!==undefined){ const f = S.fixed[+el.dataset.fi]; f[el.dataset.f] = el.dataset.f==='amount' ? num(el.value) : el.value; save(); render(); return; }
+  if (el.dataset.b){ S.budgets[el.dataset.b] = num(el.value); S.planSet = true; save();
+    $('allocLine').innerHTML = allocLine(totalSpendBudget()+budget('savings')+budget('investment'), plannedIncome()-fixedTotal()); return; }
+  if (el.id==='fcat'){ txFilter.cat = el.value; renderTx(); }
+});
+document.addEventListener('input', e => {
+  if (e.target.id==='q'){ txFilter.q = e.target.value; const d = monthData(ym); const q = txFilter.q.toLowerCase();
+    $('txlist').innerHTML = d.all.filter(t => (!txFilter.cat||t.cat===txFilter.cat) && (t.merchant+' '+t.body+' '+t.bank).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join(''); }
+});
+render();
+</script>
+</body>
+</html>
