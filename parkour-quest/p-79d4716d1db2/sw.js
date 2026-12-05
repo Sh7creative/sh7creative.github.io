@@ -1,6 +1,6 @@
-// Parkour Quest offline cache (build mx9cygv0)
-const CACHE = 'parkourquest-mx9cygv0';
-const FILES = ["./","game.js?v=mx9cygv0","level.js?v=mx9cygv0","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","manifest.webmanifest"];
+// Parkour Quest offline cache (build mxa3iy0s)
+const CACHE = 'parkourquest-mxa3iy0s';
+const FILES = ["./","game.js?v=mxa3iy0s","level.js?v=mxa3iy0s","friends.js?v=mxa3iy0s","icons/apple-touch-icon.png","icons/icon-192.png","icons/icon-512.png","manifest.webmanifest"];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('parkourquest-') && k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {

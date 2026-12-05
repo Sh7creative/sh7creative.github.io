@@ -52,9 +52,10 @@ const keys = {}, pressed = {};
 const BIND = {
   left: ['ArrowLeft', 'KeyA', 'T_left'], right: ['ArrowRight', 'KeyD', 'T_right'], down: ['ArrowDown', 'KeyS', 'T_down'],
   jump: ['Space', 'KeyZ', 'ArrowUp', 'KeyW', 'T_jump'], attack: ['KeyX', 'KeyJ', 'T_attack'], shoot: ['KeyF', 'KeyL', 'T_shoot'],
-  dash: ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyK', 'T_dash'], start: ['Enter'], pause: ['KeyP', 'Escape', 'T_pause'], home: ['KeyH', 'Backspace'],
+  dash: ['ShiftLeft', 'ShiftRight', 'KeyC', 'KeyK', 'T_dash'], start: ['Enter'], pause: ['KeyP', 'Escape', 'T_pause'], home: ['KeyH', 'Backspace'], talk: ['KeyT', 'T_talk'],
 };
 addEventListener('keydown', e => {
+  if (typeof chatOpen === 'function' && chatOpen()) { if (e.code === 'Escape') closeChat(); return; } // typing in the chat box is not game input
   if (!keys[e.code]) pressed[e.code] = true;
   keys[e.code] = true; initAudio();
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
@@ -71,13 +72,14 @@ const TOUCH_BTNS = [
   { id: 'T_attack', x: 1036, y: 502, r: 48, label: 'PUNCH', col: '255,140,120' },
   { id: 'T_dash', x: 1176, y: 436, r: 48, label: 'DASH', col: '200,170,255' },
   { id: 'T_pause', x: 640, y: 44, r: 30, label: 'II' },
+  { id: 'T_talk', x: 880, y: 470, r: 50, label: 'TALK', col: '143,216,255', show: () => !!nearFriend() }, // only when you stand by a friend
 ];
 const touchPtrs = new Map(); // pointerId -> touch button id
 const inGameplay = () => ['play', 'dying', 'pause'].includes(G.state);
 function canvasPt(e) { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height }; }
 function btnAt(pt) {
   let best = null, bd = 1e9;
-  for (const b of TOUCH_BTNS) { const d = Math.hypot(pt.x - b.x, pt.y - b.y); if (d < b.r * 1.3 && d < bd) { bd = d; best = b; } }
+  for (const b of TOUCH_BTNS) { if (b.show && !b.show()) continue; const d = Math.hypot(pt.x - b.x, pt.y - b.y); if (d < b.r * 1.3 && d < bd) { bd = d; best = b; } }
   return best;
 }
 function syncTouchKeys() {
@@ -271,6 +273,7 @@ function makeEnemy(type, cx, by) {
   if (type === 'babysnake') return Object.assign(base, { x: cx - 18, y: by - 34, w: 36, h: 34, hp: 1 });
   if (type === 'axolotl') return Object.assign(base, { x: cx - 24, y: by - 36, w: 48, h: 36, hp: 2 });
   if (type === 'mimic') return Object.assign(base, { x: cx - 18, y: by - 40, w: 36, h: 40, x0: cx - 18, y0: by - 40, hp: 2, mode: 'hide' });
+  if (type === 'craggle') return Object.assign(base, { x: cx - 26, y: by - 58, w: 52, h: 58, hp: 3 });
   if (type === 'hedgehog') return Object.assign(base, { x: cx - 20, y: by - 40, w: 40, h: 40, hp: 2 });
   if (type === 'popcorn') return Object.assign(base, { x: cx - 22, y: by - 70, w: 44, h: 70, hp: 2 });
   if (type === 'candycloud') return Object.assign(base, { x: cx - 30, y: by - 22, w: 60, h: 44, x0: cx - 30, y0: by - 22, hp: 2 });
@@ -363,6 +366,7 @@ function loadLevel() {
       case 'k': spawnEnemy(makeEnemy('crownkick', cx, by)); break;
       case 'r': spawnEnemy(makeEnemy('mimic', cx, ty * TS + TS / 2 + 20)); break;
       case 'e': spawnEnemy(makeEnemy('hedgehog', cx, by)); break;
+      case 'u': spawnEnemy(makeEnemy('craggle', cx, by)); break; // Stage 9 rock villain
       case 'p': spawnEnemy(makeEnemy('popcorn', cx, by)); break;
       case 'c': spawnEnemy(makeEnemy('candycloud', cx, ty * TS + TS / 2 + 22)); break;
       case 'q': spawnEnemy(makeEnemy('bluefish', cx, ty * TS + TS / 2 + 32)); break;
@@ -405,6 +409,7 @@ function loadLevel() {
   G.arena = { l: gateL * TS, r: (gateR + 1) * TS };
   G.gemTotal = G.gems.length;
   placeBerry(STG);
+  placeFriends(); // Ishoya and Noodle, the friends you can chat to (friends.js)
 }
 // the magic berry turns up in a different spot every time you play a stage â€” never in the part just before the boss
 function placeBerry(STG) {
@@ -714,7 +719,7 @@ function damageEnemy(e, n, dir) {
       burst(e.x + e.w / 2, e.y + e.h / 2, 12, '#FFD44D'); tone(1200, 300, 0.2, 'sine', 0.05);
     }
     if (e.type === 'eyehop' || e.type === 'vampie' || e.type === 'bluefish') { e.mode = e.type === 'bluefish' ? 'return' : 'idle'; e.cd = 1.2; }
-    if (e.type === 'burger' || e.type === 'crownkick' || e.type === 'popcorn' || e.type === 'candycloud' || e.type === 'hedgehog' || e.type === 'mimic') { if (e.type === 'mimic') e.awake = true; e.mode = e.type === 'hedgehog' ? 'dizzy' : 'idle'; e.modeT = 0.8; e.cd = Math.max(e.cd, 0.8); }
+    if (e.type === 'burger' || e.type === 'crownkick' || e.type === 'popcorn' || e.type === 'candycloud' || e.type === 'hedgehog' || e.type === 'mimic' || e.type === 'craggle') { if (e.type === 'mimic') e.awake = true; e.mode = e.type === 'hedgehog' ? 'dizzy' : 'idle'; e.modeT = 0.8; e.cd = Math.max(e.cd, 0.8); }
   }
 }
 // villain projectiles
@@ -955,6 +960,7 @@ function updateEnemy(e, dt) {
   if (e.type === 'axolotl') { updateAxolotl(e, dt, dxP, dyP, playing, onScreen, cx); return; }
   if (e.type === 'mimic') { updateMimic(e, dt, dxP, dyP, playing, onScreen, cx); return; }
   if (e.type === 'hedgehog') { updateHedgehog(e, dt, dxP, dyP, playing, onScreen, cx); return; }
+  if (e.type === 'craggle') { updateCraggle(e, dt, dxP, dyP, playing, onScreen, cx); return; }
   if (e.type === 'babysnake') { updateBabySnake(e, dt, dxP, playing, onScreen); return; }
   if (e.type === 'candycloud') { // drifts over you, shakes, then drops a blob of sticky goo
     if (e.mode === 'idle') {
@@ -1763,10 +1769,11 @@ function updateProjs(dt) {
         else for (const d of [-1, 1]) G.projs.push({ type: 'wave', x: o.x + d * 10 - 12, y: Math.floor((o.y + o.r) / TS) * TS - 26, w: 24, h: 26, vx: d * 320, life: 0.45, t: 0, volt: true });
       }
     } else if (o.type === 'eshot') { // Staro's star shot / Mouselle's shadow slash
+      if (o.grav) o.vy += o.grav * dt; // lobbed shots (Craggle's pebbles) fall in an arc
       o.x += o.vx * dt; o.y += o.vy * dt; o.life -= dt; o.t += dt;
       const box = { x: o.x - o.r * 0.8, y: o.y - o.r * 0.8, w: o.r * 1.6, h: o.r * 1.6 };
       if (Math.random() < 0.5) G.parts.push({ x: o.x, y: o.y, vx: -o.vx * 0.1, vy: R(-20, 20), life: 0.3, max: 0.3, r: R(2, 4),
-        col: { star: '#FFD44D', surge: '#FF1E63', crescent: '#FFE84D', light: '#FFF4B0', xcut: '#E02B8C', void: '#8E00FF', spark: '#8ff3ff', fire: '#FF6AD5', frost: '#e8f8ff', seed: '#FFF1C8', bubble: '#BFE3FF', goo: '#FF9ACB' }[o.style] || '#B06AE8', grav: 0, grow: -5 });
+        col: { star: '#FFD44D', surge: '#FF1E63', crescent: '#FFE84D', light: '#FFF4B0', xcut: '#E02B8C', void: '#8E00FF', spark: '#8ff3ff', fire: '#FF6AD5', frost: '#e8f8ff', seed: '#FFF1C8', bubble: '#BFE3FF', goo: '#FF9ACB', pebble: '#8fa8c4' }[o.style] || '#B06AE8', grav: 0, grow: -5 });
       if (ab && overlap(ab, box)) { o.dead = true; burst(o.x, o.y, 8, '#ffffff'); continue; }
       if (G.state === 'play' && overlap(box, p)) { hurtPlayer(1, o.x, o.fly); o.dead = true; continue; }
       if (o.life <= 0 || touchSolid(o.x - 3, o.y - 3, 6, 6)) { o.dead = true; burst(o.x, o.y, 5, o.style === 'star' ? '#FFD44D' : '#B06AE8'); }
@@ -2150,6 +2157,76 @@ function updateHedgehog(e, dt, dxP, dyP, playing, onScreen, cx) {
   if (r.hitX) { if (e.mode === 'roll') { e.dir *= -1; tone(200, 120, 0.06, 'square', 0.04); } else if (e.mode === 'idle') e.dir *= -1; }
   if (e.mode === 'roll' && e.onGround && edgeAheadDir(e, e.dir)) e.dir *= -1; // rolls back from ledges instead of falling
 }
+// ---- CRAGGLE (Stage 9, the user's idea of a rock villain; Claude's original design): a walking blue boulder
+//      with crystals on its back and two big rock fists. Up close it SLAMS the ground (crystal shockwaves both ways);
+//      further away it LOBS pebbles at you in an arc. Stomp it or dash into it when its fists are down.
+const CR = { rock: '#5d7896', rockL: '#8fa8c4', rockD: '#33475f', crys: '#7fe8ff', crysD: '#2a7ee8', eye: '#BFF4FF', ink: '#0e1726' };
+function updateCraggle(e, dt, dxP, dyP, playing, onScreen, cx) {
+  let vx = 0; const near = playing && onScreen && Math.abs(dyP) < 170 && Math.abs(dxP) < 480;
+  if (e.mode === 'idle') {
+    if (near) e.dir = Math.sign(dxP) || e.dir; else if (e.onGround && edgeAheadDir(e, e.dir)) e.dir *= -1;
+    vx = e.dir * (near ? 34 : 40);
+    if (near && e.cd <= 0 && e.onGround) {
+      if (Math.abs(dxP) < 210) { e.mode = 'slamPrep'; e.modeT = 0.6; tone(140, 260, 0.2, 'triangle', 0.04); }
+      else { e.mode = 'throwPrep'; e.modeT = 0.5; }
+    }
+  } else if (e.mode === 'slamPrep') { if (e.modeT <= 0) {
+      e.mode = 'slam'; e.modeT = 0.45; e.cd = R(2.2, 3.0); G.shake = Math.max(G.shake, 7); SFX.crash(); dust(cx, e.y + e.h, 10);
+      for (const d of [-1, 1]) G.projs.push({ type: 'wave', style: 'frost', x: cx + d * 34 - 15, y: e.y + e.h - 34, w: 30, h: 34, vx: d * 290, life: 1.2, t: 0 });
+    } }
+  else if (e.mode === 'throwPrep') { if (e.modeT <= 0) {
+      e.mode = 'throw'; e.modeT = 0.35; e.cd = R(1.8, 2.6); tone(300, 160, 0.12, 'square', 0.04);
+      const tt = clamp(Math.abs(dxP) / 380, 0.7, 1.3); // time in the air, so the pebble lands near you
+      G.projs.push({ type: 'eshot', style: 'pebble', x: cx + e.dir * 22, y: e.y + 6, vx: dxP / tt, vy: dyP / tt - 0.5 * 900 * tt, grav: 900, r: 10, life: 3, t: 0 });
+    } }
+  else if (e.mode === 'slam' || e.mode === 'throw') { if (e.modeT <= 0) e.mode = 'idle'; }
+  else e.mode = 'idle';
+  const r = groundMove(e, vx, dt, true);
+  if (r.hitX && e.mode === 'idle') e.dir *= -1;
+}
+function drawCraggle(g, e) {
+  g.save(); g.translate(e.x + e.w / 2, e.y + e.h); villainFrame(g, e, 24);
+  const m = e.mode, step = m === 'idle' ? Math.sin(e.t * 9) : 0;
+  const up = m === 'slamPrep' ? Math.min(1, (0.6 - e.modeT) / 0.4) : m === 'throwPrep' ? 0.6 : 0, down = m === 'slam' ? 1 : 0;
+  const bob = Math.abs(step) * -2 + (down ? 5 : 0) + (m === 'slamPrep' ? -4 * up : 0);
+  for (const [x, k] of [[-12, step], [12, -step]]) { rrect(g, x - 8 + k * 2, -12, 16, 12, 4); vInk(g, CR.rockD, CR.ink, 2.2); } // stubby legs
+  g.translate(0, bob);
+  // crystals on the back
+  for (const [x, h, a] of [[-14, 26, -0.45], [-4, 34, -0.15], [8, 24, 0.25], [17, 16, 0.55]]) {
+    g.save(); g.translate(x, -48); g.rotate(a);
+    g.beginPath(); g.moveTo(-6, 4); g.lineTo(-5, -h * 0.75); g.lineTo(0, -h); g.lineTo(5, -h * 0.75); g.lineTo(6, 4); g.closePath();
+    const cg = g.createLinearGradient(-6, 0, 6, 0); cg.addColorStop(0, CR.crysD); cg.addColorStop(0.5, CR.crys); cg.addColorStop(1, CR.crysD); vInk(g, cg, CR.ink, 2);
+    g.strokeStyle = 'rgba(255,255,255,0.8)'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(-2, -2); g.lineTo(-1.5, -h * 0.6); g.stroke(); g.restore();
+  }
+  // boulder body: lumpy, chipped rock
+  g.beginPath(); g.moveTo(-26, -14); g.lineTo(-30, -32); g.lineTo(-22, -50); g.lineTo(-6, -58); g.lineTo(12, -56); g.lineTo(26, -46); g.lineTo(30, -28); g.lineTo(24, -12); g.lineTo(6, -8); g.lineTo(-14, -9); g.closePath();
+  const bg = g.createRadialGradient(-8, -44, 4, 0, -32, 36); bg.addColorStop(0, CR.rockL); bg.addColorStop(0.6, CR.rock); bg.addColorStop(1, CR.rockD); vInk(g, bg, CR.ink, 3);
+  g.strokeStyle = 'rgba(14,23,38,0.55)'; g.lineWidth = 2; g.beginPath(); g.moveTo(-18, -20); g.lineTo(-10, -26); g.lineTo(-12, -34); g.moveTo(16, -18); g.lineTo(10, -24); g.stroke(); // cracks
+  for (const [x, y] of [[-20, -40], [18, -36], [4, -16]]) { circle(g, x, y, 2.5); g.fillStyle = 'rgba(14,23,38,0.35)'; g.fill(); }
+  // face: one heavy stony brow over two glowing eyes, a square mouth
+  const f = e.dir;
+  g.save(); g.scale(f, 1);
+  rrect(g, -4, -44, 26, 7, 3); vInk(g, CR.rockD, CR.ink, 2);
+  for (const x of [3, 15]) { ell(g, x, -34, 4.2, 4.8); g.fillStyle = CR.eye; g.fill(); g.strokeStyle = CR.ink; g.lineWidth = 2; g.stroke(); circle(g, x + 1.2, -33.5, 1.8); g.fillStyle = CR.ink; g.fill(); }
+  const open = m === 'slamPrep' || m === 'throwPrep' ? 5 : 2.5;
+  rrect(g, 2, -24, 16, open + 2, 2); g.fillStyle = CR.ink; g.fill();
+  if (open > 3) { g.fillStyle = '#e8f4ff'; g.fillRect(4, -24, 4, 3); g.fillRect(12, -24, 4, 3); }
+  g.restore();
+  // fists: raised over its head before a slam, smashed to the floor during it, cocked back before a throw
+  for (const side of [-1, 1]) {
+    let fx = side * 34, fy = -26;
+    if (m === 'slamPrep') { fx = side * (28 - 10 * up); fy = -26 - 44 * up; }
+    if (m === 'slam') { fx = side * 36; fy = -6 - bob; }
+    if (m === 'throwPrep' && side === -f) { fx = side * 30; fy = -54; }
+    if (m === 'throw' && side === f) { fx = side * 44; fy = -40; }
+    g.strokeStyle = CR.rockD; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(side * 22, -30); g.lineTo(fx, fy); g.stroke();
+    g.strokeStyle = CR.ink; g.lineWidth = 2; g.stroke();
+    g.beginPath(); g.moveTo(fx - 11, fy - 7); g.lineTo(fx - 4, fy - 12); g.lineTo(fx + 9, fy - 9); g.lineTo(fx + 12, fy + 3); g.lineTo(fx + 4, fy + 11); g.lineTo(fx - 9, fy + 9); g.closePath();
+    const fg = g.createRadialGradient(fx - 3, fy - 4, 1, fx, fy, 13); fg.addColorStop(0, CR.rockL); fg.addColorStop(1, CR.rock); vInk(g, fg, CR.ink, 2.6);
+    g.strokeStyle = CR.ink; g.lineWidth = 1.6; g.beginPath(); for (const k of [-3, 2]) { g.moveTo(fx + k, fy - 8); g.lineTo(fx + k + 1, fy - 2); } g.stroke(); // knuckles
+  }
+  g.restore();
+}
 function hedgehogSpiky(e) { return e.type === 'hedgehog' && (e.mode === 'roll' || e.mode === 'curl'); }
 function drawHedgehog(g, e) {
   g.save(); g.translate(e.x + e.w / 2, e.y + e.h); villainFrame(g, e, 20);
@@ -2470,9 +2547,137 @@ function drawConfetti() { // (Stage 8 air) creeping red fog and flapping bats â€
   ctx.restore();
 }
 
+// ---- cave theme (Stage 9 Blue Crystal Cave, Claude's design; the user asked for a BLUE cave) ----
+const CAVE = { void: '#020814', deep: '#06142e', rock: '#0c2246', rockL: '#1a3a6a', ink: '#020a1a', glow: '120,210,255', cyan: '#7fe8ff', ice: '#c8f4ff', blue: '#3a8cff' };
+function caveCrystal(g, x, y, h, w, ang, a = 1) { // one glowing crystal spike, base at (x, y)
+  g.save(); g.translate(x, y); g.rotate(ang); g.globalAlpha = a;
+  const gl = g.createRadialGradient(0, -h * 0.5, 0, 0, -h * 0.5, h * 0.9); gl.addColorStop(0, `rgba(${CAVE.glow},0.35)`); gl.addColorStop(1, `rgba(${CAVE.glow},0)`);
+  g.fillStyle = gl; g.fillRect(-h, -h * 1.4, h * 2, h * 1.8);
+  const cg = g.createLinearGradient(-w, 0, w, 0); cg.addColorStop(0, '#1d6fd8'); cg.addColorStop(0.45, CAVE.cyan); cg.addColorStop(0.55, CAVE.ice); cg.addColorStop(1, '#2a7ee8');
+  g.fillStyle = cg; g.beginPath(); g.moveTo(-w, 0); g.lineTo(-w * 0.8, -h * 0.78); g.lineTo(0, -h); g.lineTo(w * 0.8, -h * 0.78); g.lineTo(w, 0); g.closePath(); g.fill();
+  g.strokeStyle = CAVE.ink; g.lineWidth = Math.max(1.5, w * 0.18); g.stroke();
+  g.strokeStyle = 'rgba(255,255,255,0.75)'; g.lineWidth = Math.max(1, w * 0.14); g.beginPath(); g.moveTo(-w * 0.25, -h * 0.1); g.lineTo(-w * 0.15, -h * 0.75); g.stroke();
+  g.restore();
+}
+function caveCluster(g, x, y, s) { // a fan of crystals growing from one spot
+  const n = 3 + Math.floor(rr(0, 3));
+  for (let i = 0; i < n; i++) caveCrystal(g, x + rr(-14, 14) * s, y, rr(40, 110) * s, rr(8, 15) * s, rr(-0.55, 0.55));
+}
+function caveMushroom(g, x, y, s) { // little glowing blue mushroom
+  const gl = g.createRadialGradient(x, y - 14 * s, 0, x, y - 14 * s, 30 * s); gl.addColorStop(0, 'rgba(110,200,255,0.4)'); gl.addColorStop(1, 'rgba(110,200,255,0)');
+  g.fillStyle = gl; g.fillRect(x - 30 * s, y - 44 * s, 60 * s, 60 * s);
+  g.fillStyle = '#bfe0ff'; g.fillRect(x - 2 * s, y - 12 * s, 4 * s, 12 * s);
+  g.beginPath(); g.ellipse(x, y - 12 * s, 11 * s, 7 * s, 0, Math.PI, 0); g.fillStyle = '#4aa8ff'; g.fill();
+  g.fillStyle = CAVE.ice; for (const dx of [-5, 1, 6]) { circle(g, x + dx * s, y - 15 * s + Math.abs(dx) * 0.3 * s, 1.4 * s); g.fill(); }
+}
+function makeSkyCave() { // the deep cave: dark blue void, a ceiling hole letting in pale light, glints far away
+  const c = mk(W, H), g = c.getContext('2d');
+  const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, CAVE.void); gr.addColorStop(0.5, CAVE.deep); gr.addColorStop(1, '#0d2c5c');
+  g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  srand(41);
+  for (let i = 0; i < 70; i++) { g.globalAlpha = rr(0.2, 0.8); g.fillStyle = rnd() < 0.5 ? CAVE.cyan : '#9cc4ff'; circle(g, rr(0, W), rr(80, H * 0.75), rr(0.6, 1.6)); g.fill(); } // far-off crystal glints
+  g.globalAlpha = 1;
+  const hx = 820; // a hole high in the ceiling: shafts of pale blue light
+  for (const [dx, wd, a] of [[-40, 90, 0.10], [10, 140, 0.08], [70, 70, 0.12]]) {
+    const sg = g.createLinearGradient(0, 0, 0, H * 0.9); sg.addColorStop(0, `rgba(190,230,255,${a})`); sg.addColorStop(1, 'rgba(190,230,255,0)');
+    g.fillStyle = sg; g.beginPath(); g.moveTo(hx + dx, 0); g.lineTo(hx + dx + wd * 0.5, 0); g.lineTo(hx + dx + wd * 1.6 + 120, H * 0.9); g.lineTo(hx + dx + 60, H * 0.9); g.closePath(); g.fill();
+  }
+  for (let i = 0; i < 300; i++) { const bx = rr(-80, W), by = rr(0, H); brush(g, bx, by, bx + rr(60, 200), by + rr(-6, 6), rr(4, 14), rnd() < 0.5 ? '#123a72' : '#000000', 0.04); }
+  return c;
+}
+function makeCaveMist() { // slow drifting blue mist (stands in for the clouds)
+  const w = 2560, c = mk(w, 420), g = c.getContext('2d'); srand(43);
+  for (let k = 0; k < 9; k++) { const cx = rr(0, w), cy = rr(120, 380), s = rr(0.7, 1.5);
+    for (let i = 0; i < 30; i++) dabW(g, w, cx + rr(-220, 220) * s, cy + rr(-14, 14) * s, rr(40, 70) * s, '#3a7ac8', 0.03); }
+  return c;
+}
+function makeCaveFar(w, baseY, seed) { // far cave wall: columns, stalactites from the ceiling, big glowing crystal clusters
+  const c = mk(w, H), g = c.getContext('2d'); srand(seed);
+  g.fillStyle = '#081a38';
+  for (const off of [0, -w, w]) {
+    srand(seed);
+    for (let x = 0; x < w; x += rr(180, 320)) { // stalactites hanging from the top
+      const sw = rr(30, 80), sh = rr(90, 240); g.beginPath(); g.moveTo(x + off - sw, 0); g.quadraticCurveTo(x + off - sw * 0.3, sh * 0.6, x + off, sh); g.quadraticCurveTo(x + off + sw * 0.3, sh * 0.6, x + off + sw, 0); g.fill(); }
+    for (let x = 100; x < w; x += rr(500, 800)) { const cw = rr(50, 90); g.fillRect(x + off - cw / 2, 0, cw, H); g.beginPath(); g.ellipse(x + off, baseY - 10, cw, 30, 0, 0, Math.PI * 2); g.fill(); } // columns
+    g.beginPath(); g.moveTo(off, H); for (let x = 0; x <= w; x += 40) g.lineTo(x + off, baseY - Math.sin(x / 210 + seed) * 30 - Math.sin(x / 77) * 12); g.lineTo(w + off, H); g.closePath(); g.fill(); // floor
+  }
+  srand(seed + 1);
+  g.save(); g.globalAlpha = 0.7; for (let x = 120; x < w - 60; x += rr(300, 480)) caveCluster(g, x, baseY - rr(0, 30), rr(0.8, 1.3)); g.restore();
+  const mg = g.createLinearGradient(0, baseY - 80, 0, H); mg.addColorStop(0, 'rgba(60,140,230,0)'); mg.addColorStop(1, 'rgba(60,140,230,0.28)');
+  g.fillStyle = mg; g.fillRect(0, 0, w, H);
+  return c;
+}
+function makeCaveLake(w, baseY, seed) { // middle: an underground lake with crystal islands and their reflections
+  const c = mk(w, H), g = c.getContext('2d'); srand(seed);
+  const lake = g.createLinearGradient(0, baseY, 0, H); lake.addColorStop(0, '#1a5aa8'); lake.addColorStop(0.15, '#0e3a7a'); lake.addColorStop(1, '#061a3a');
+  g.fillStyle = lake; g.fillRect(0, baseY, w, H - baseY);
+  for (let i = 0; i < 90; i++) { const y = baseY + rr(6, H - baseY), x = rr(0, w); g.strokeStyle = `rgba(160,220,255,${rr(0.08, 0.25)})`; g.lineWidth = rr(1, 2.5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rr(20, 90), y); g.stroke(); } // ripples
+  for (const off of [0, -w, w]) {
+    srand(seed + 2);
+    for (let x = 80; x < w; x += rr(320, 520)) { // rocky islands with stalagmites, crystals and mushrooms
+      const iw = rr(120, 220), ih = rr(40, 90), ix = x + off;
+      g.fillStyle = '#0a1e40'; g.beginPath(); g.moveTo(ix - iw / 2, baseY + 6); g.quadraticCurveTo(ix - iw * 0.3, baseY - ih, ix, baseY - ih * 0.8); g.quadraticCurveTo(ix + iw * 0.35, baseY - ih * 1.1, ix + iw / 2, baseY + 6); g.closePath(); g.fill();
+      for (let k = 0; k < 3; k++) { const sx = ix + rr(-iw * 0.35, iw * 0.35), sh = rr(50, 130), sw = rr(10, 22); g.beginPath(); g.moveTo(sx - sw, baseY - ih * 0.5); g.quadraticCurveTo(sx - sw * 0.2, baseY - ih * 0.5 - sh * 0.6, sx, baseY - ih * 0.5 - sh); g.quadraticCurveTo(sx + sw * 0.2, baseY - ih * 0.5 - sh * 0.6, sx + sw, baseY - ih * 0.5); g.fill(); }
+      caveCluster(g, ix + rr(-30, 30), baseY - ih * 0.7, rr(0.6, 0.9));
+      for (let k = 0; k < 3; k++) caveMushroom(g, ix + rr(-iw * 0.4, iw * 0.4), baseY - ih * 0.15, rr(0.7, 1.1));
+      g.save(); g.globalAlpha = 0.25; g.translate(0, baseY * 2 + 10); g.scale(1, -1); caveCluster(g, ix, baseY - ih * 0.7, 0.7); g.restore(); // reflection
+    }
+  }
+  return c;
+}
+function makeCaveNear(w, baseY, seed) { // foreground: dark stalactites at the top edge and rock humps at the bottom
+  const c = mk(w, H), g = c.getContext('2d'); srand(seed);
+  g.fillStyle = '#030c1e';
+  for (let x = 0; x < w; x += rr(120, 260)) { const sw = rr(24, 60), sh = rr(50, 150); g.beginPath(); g.moveTo(x - sw, 0); g.quadraticCurveTo(x - sw * 0.25, sh * 0.6, x, sh); g.quadraticCurveTo(x + sw * 0.25, sh * 0.6, x + sw, 0); g.fill();
+    g.fillStyle = 'rgba(130,220,255,0.7)'; circle(g, x, sh + 6, 2.2); g.fill(); g.fillStyle = '#030c1e'; } // a drop of water on the tip
+  g.fillRect(0, 0, w, 26);
+  g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= w; x += 30) g.lineTo(x, baseY + 60 - Math.abs(Math.sin(x / 140 + seed)) * 50); g.lineTo(w, H); g.closePath(); g.fill();
+  return c;
+}
+// tiles: dark blue cave rock with crystal flecks, a glowing crystal crust on top
+function paintCaveRock(g, tx, ty, S) {
+  const x = tx * TS, y = ty * TS;
+  let depth = 0; for (let k = 1; k <= 4; k++) { if (S(tx, ty - k)) depth++; else break; }
+  g.fillStyle = `hsl(${216 + rr(-6, 6)},${rr(42, 55)}%,${22 - depth * 3 + rr(-2, 2)}%)`; g.fillRect(x, y, TS, TS);
+  for (let i = 0; i < 5; i++) dab(g, x + rr(4, TS - 4), y + rr(4, TS - 4), rr(5, 12), rnd() < 0.5 ? '#04112a' : '#2a5a9a', 0.35);
+  for (let i = 0; i < 2; i++) { g.strokeStyle = 'rgba(2,10,26,0.6)'; g.lineWidth = 1.5; g.beginPath(); const cx = x + rr(8, 40), cy = y + rr(8, 40); g.moveTo(cx, cy); g.lineTo(cx + rr(-12, 12), cy + rr(-12, 12)); g.stroke(); } // cracks
+  if (rnd() < 0.3) { g.fillStyle = CAVE.cyan; g.globalAlpha = 0.85; const fx = x + rr(8, 40), fy = y + rr(10, 40); g.beginPath(); g.moveTo(fx, fy - 5); g.lineTo(fx + 3, fy); g.lineTo(fx, fy + 4); g.lineTo(fx - 3, fy); g.closePath(); g.fill(); g.globalAlpha = 1; } // crystal fleck
+  g.strokeStyle = CAVE.ink; g.lineWidth = 5; g.lineCap = 'round';
+  if (!S(tx - 1, ty)) { g.beginPath(); g.moveTo(x + 2, y); g.lineTo(x + 2, y + TS); g.stroke(); }
+  if (!S(tx + 1, ty)) { g.beginPath(); g.moveTo(x + TS - 2, y); g.lineTo(x + TS - 2, y + TS); g.stroke(); }
+  if (!S(tx, ty + 1) && ty < LH - 1) { g.beginPath(); g.moveTo(x, y + TS - 2); g.lineTo(x + TS, y + TS - 2); g.stroke();
+    if (rnd() < 0.5) { g.fillStyle = '#081a38'; const sx = x + rr(10, 38); g.beginPath(); g.moveTo(sx - 6, y + TS - 2); g.lineTo(sx, y + TS + rr(10, 22)); g.lineTo(sx + 6, y + TS - 2); g.fill(); } } // little stalactites under ledges
+}
+function paintCaveTop(g, tx, ty, S) {
+  const x = tx * TS, y = ty * TS, L = !S(tx - 1, ty), Rr = !S(tx + 1, ty);
+  const x0 = x - (L ? 4 : 0), x1 = x + TS + (Rr ? 4 : 0);
+  const tg = g.createLinearGradient(0, y - 4, 0, y + 12); tg.addColorStop(0, '#9ae6ff'); tg.addColorStop(1, '#2a6ac0');
+  g.fillStyle = tg; g.beginPath(); g.moveTo(x0, y + 12); g.lineTo(x0, y); for (let k = 0; k <= 6; k++) g.lineTo(x0 + (x1 - x0) * k / 6, y - (k % 2 ? 4 : 0)); g.lineTo(x1, y + 12); g.closePath(); g.fill();
+  g.strokeStyle = CAVE.ink; g.lineWidth = 3.5; g.stroke();
+  brush(g, x0 + 4, y + 3, x1 - 4, y + 3, 2, '#e8fbff', 0.8);
+  if (rnd() < 0.35) caveCrystal(g, x + rr(10, 38), y + 2, rr(14, 24), rr(3.5, 5.5), rr(-0.4, 0.4)); // small crystals poking up
+  else if (rnd() < 0.25) caveMushroom(g, x + rr(12, 36), y + 2, 0.7);
+}
+function drawCaveAir() { // (Stage 9 air) glowing spores drifting up, and water drips falling from the ceiling
+  ctx.save(); const t = G.clock;
+  for (let i = 0; i < 40; i++) {
+    const sx = ((i * 173.3 + Math.sin(t * 0.7 + i) * 26 - G.cam.x * (0.3 + (i % 4) * 0.12)) % (W + 40) + W + 40) % (W + 40) - 20;
+    const sy = H - ((i * 97 + t * (14 + (i % 5) * 6)) % (H + 40)) + 20, r = 1.4 + (i % 3) * 0.8;
+    const gl = ctx.createRadialGradient(sx, sy, 0, sx, sy, r * 5); gl.addColorStop(0, 'rgba(150,230,255,0.8)'); gl.addColorStop(1, 'rgba(150,230,255,0)');
+    ctx.fillStyle = gl; ctx.fillRect(sx - r * 5, sy - r * 5, r * 10, r * 10);
+  }
+  for (let i = 0; i < 6; i++) { // drips
+    const per = 2.2 + (i % 3) * 0.7, ph = ((t + i * 0.9) % per) / per;
+    const dx = ((i * 263 - G.cam.x * 0.6) % (W + 60) + W + 60) % (W + 60) - 30, dy = 40 + ph * (H - 60);
+    ctx.fillStyle = 'rgba(170,230,255,0.75)'; ctx.beginPath(); ctx.ellipse(dx, dy, 2, 4.5, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.restore();
+}
+
 // ---------------------------------------------------------------- back to the start screen
 const HOME_BTN = { x: W / 2 - 150, y: H / 2 + 120, w: 300, h: 64 };
 function goHome() {
+  closeChat();
   G.state = 'title'; G.click = null; touchPtrs.clear(); syncTouchKeys(); SFX.check();
 }
 
@@ -2480,6 +2685,7 @@ function goHome() {
 function update(dt) {
   pollPad();
   G.clock += dt;
+  if (G.state === 'chat') { for (const f of G.friends) f.t += dt; for (const k in pressed) pressed[k] = false; return; } // chatting: the game waits
   if (tap('pause') && (G.state === 'play' || G.state === 'pause')) G.state = G.state === 'play' ? 'pause' : 'play';
   if (G.state === 'title') { if (tap('start') || tap('jump')) { G.state = 'select'; G.selT = 0; initAudio(); SFX.check(); } G.click = null; return; }
   if (G.state === 'select') { updateSelect(dt); return; }
@@ -2495,6 +2701,8 @@ function update(dt) {
     return;
   }
   if (G.hitstop > 0) { G.hitstop -= dt; return; }
+  for (const f of G.friends) f.t += dt;
+  if (G.state === 'play' && tap('talk')) { const f = nearFriend(); if (f) { openChat(f); return; } }
 
   for (const m of G.plats) {
     m.t += dt; const k = m.range * (0.5 - 0.5 * Math.cos(m.t * m.sp));
@@ -2947,6 +3155,12 @@ function makeSnowPeaks(w, baseY, col, seed, s) { // jagged mountains with snow c
   return c;
 }
 function makeLayers(theme) {
+  if (theme === 'cave') return {
+    sky: makeSkyCave(), clouds: makeCaveMist(),
+    far: makeCaveFar(2560, 470, 131),
+    mid: makeCaveLake(2560, 560, 133),
+    near: makeCaveNear(2560, 610, 137),
+  };
   if (theme === 'carnival') return {
     sky: makeSkyCarnival(), clouds: makeClouds('#3a1a24', '#0a0408', '#6a2a3a'),
     far: makeCarnivalFar(2560, 480, '#1c0a18', 111, 1.0),
@@ -3266,8 +3480,8 @@ function paintIce(g, tx, ty, S) {
 }
 function buildTileCanvas(theme) {
   const c = mk(LW * TS, LH * TS), g = c.getContext('2d'); srand(1234);
-  const body = { dusk: paintBrick, storm: paintRock, volcano: paintBasalt, factory: paintMetal, snow: paintFrostRock, carnival: paintBoardwalk }[theme] || paintDirt;
-  const top = { dusk: paintRoof, storm: paintRockTop, volcano: paintBasaltTop, factory: paintHazardTop, snow: paintSnowTop, carnival: paintAwningTop }[theme] || paintGrass;
+  const body = { dusk: paintBrick, storm: paintRock, volcano: paintBasalt, factory: paintMetal, snow: paintFrostRock, carnival: paintBoardwalk, cave: paintCaveRock }[theme] || paintDirt;
+  const top = { dusk: paintRoof, storm: paintRockTop, volcano: paintBasaltTop, factory: paintHazardTop, snow: paintSnowTop, carnival: paintAwningTop, cave: paintCaveTop }[theme] || paintGrass;
   const S = (tx, ty) => { const ch = getT(tx, ty); return ch === '#' || ch === '=' || ch === '<' || ch === '>' || ch === 'I'; };
   for (let ty = 0; ty < LH; ty++) for (let tx = 0; tx < LW; tx++) {
     const ch = tiles[ty][tx];
@@ -4404,6 +4618,11 @@ function drawIcefall(g, o) {
 }
 function drawEShot(g, o) {
   g.save(); g.translate(o.x, o.y);
+  if (o.style === 'pebble') { // Craggle's lobbed pebble
+    g.rotate(o.t * 8); g.beginPath(); g.moveTo(-9, -3); g.lineTo(-4, -9); g.lineTo(6, -8); g.lineTo(10, 1); g.lineTo(4, 9); g.lineTo(-7, 7); g.closePath();
+    const pg = g.createRadialGradient(-3, -4, 1, 0, 0, 11); pg.addColorStop(0, '#8fa8c4'); pg.addColorStop(1, '#4a6280'); vInk(g, pg, '#0e1726', 2.2);
+    g.restore(); return;
+  }
   if (o.style === 'goo') { // Cotton Candy Cloud's sticky goo
     const k = 1 + Math.sin(o.t * 14) * 0.1;
     g.beginPath(); g.moveTo(0, -14 * k); g.quadraticCurveTo(10, -2, 9, 4); g.quadraticCurveTo(6, 12, 0, 12); g.quadraticCurveTo(-6, 12, -9, 4); g.quadraticCurveTo(-10, -2, 0, -14 * k); g.closePath();
@@ -5238,12 +5457,13 @@ function render() {
   for (const s of G.springs) if (vis(s.x)) drawSpring(ctx, s);
   for (const ic of G.icicles) if (vis(ic.x)) drawIcicle(ctx, ic);
   for (const c of G.cannons) if (vis(c.x, 300)) drawCannon(ctx, c);
+  for (const f of G.friends) if (vis(f.x)) drawFriend(ctx, f);
   for (const bb of G.berries) if (!bb.got && vis(bb.x)) drawBerry(ctx, bb);
   if (G.boss && G.boss.target && G.boss.state === 'swoopPrep') drawTargetMark(ctx, G.boss.target);
   for (const gm of G.gems) if (!gm.got && vis(gm.x)) drawGem(ctx, gm);
   for (const e of G.enemies) if (vis(e.x)) ({ eyehop: drawEyehop, rootshade: drawRootshade, staro: drawStaro, mouselle: drawMouselle,
     hoplord: drawHoplord, crossblade: drawCrossblade, grinder: drawGrinder, arclight: drawArclight,
-    burger: drawBurger, crownkick: drawCrownKick, bluefish: drawBlueFish, popcorn: drawPopcorn, candycloud: drawCandyCloud, babysnake: drawBabySnake, hedgehog: drawHedgehog, mimic: drawMimic, axolotl: drawAxolotl }[e.type] || drawVampie)(ctx, e);
+    burger: drawBurger, crownkick: drawCrownKick, bluefish: drawBlueFish, popcorn: drawPopcorn, candycloud: drawCandyCloud, babysnake: drawBabySnake, hedgehog: drawHedgehog, craggle: drawCraggle, mimic: drawMimic, axolotl: drawAxolotl }[e.type] || drawVampie)(ctx, e);
   if (G.boss) drawBoss(ctx, G.boss);
   for (const o of G.projs) ({ rock: drawRock, bomb: drawBomb, feather: drawFeather, eshot: drawEShot, pillar: drawPillar, icefall: drawIcefall, ball: drawBall, kernel: drawKernel }[o.type] || drawWave)(ctx, o);
   for (const s of G.shots) drawShot(ctx, s);
@@ -5264,6 +5484,7 @@ function render() {
   if (STAGES[G.stageIdx].theme === 'factory') drawFactoryAir();
   if (STAGES[G.stageIdx].theme === 'snow') drawSnowfall();
   if (STAGES[G.stageIdx].theme === 'carnival') drawConfetti();
+  if (STAGES[G.stageIdx].theme === 'cave') drawCaveAir();
   ctx.drawImage(FX, 0, 0);
   drawHUD();
 }
@@ -5417,6 +5638,7 @@ function drawHUD() {
 function drawTouchButtons() {
   for (const b of TOUCH_BTNS) {
     if (b.id === 'T_pause' && G.state === 'dying') continue;
+    if (b.show && !b.show()) continue;
     const on = !!keys[b.id], col = b.col || '255,248,232';
     ctx.save(); ctx.globalAlpha = on ? 0.85 : 0.5;
     circle(ctx, b.x, b.y, b.r); ctx.fillStyle = `rgba(${col},${on ? 0.75 : 0.35})`; ctx.fill();
@@ -5443,6 +5665,7 @@ if (NATIVE) {
   const CP = window.Capacitor.Plugins || {};
   if (CP.StatusBar) CP.StatusBar.hide().catch(() => {});
   if (CP.App) CP.App.addListener('backButton', () => { // Android back button
+    if (chatOpen()) { closeChat(); return; }
     if (G.state === 'play') G.state = 'pause';
     else if (G.state === 'pause') G.state = 'play';
     else if (G.state === 'select') G.state = 'title';
