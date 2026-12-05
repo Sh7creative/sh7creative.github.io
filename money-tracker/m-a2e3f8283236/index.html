@@ -357,14 +357,23 @@ function renderImport(){
     <p class="muted small"><b>Android:</b> the free app SMS Backup &amp; Restore makes the same kind of .xml file.</p>
     <input type="file" id="file" accept=".xml,.txt,.csv,text/xml,text/plain">
     <p class="muted small" style="margin-top:8px">The file is read on this device only. Importing the same file again is safe: messages already added are not counted twice.</p></div>
-  <div class="card"><h2>New messages from iPhone</h2>
-    <p class="muted small">iPhone does not let apps read SMS, but the Shortcuts app can save each bank message to a file as it arrives:</p>
+  <div class="card"><h2>Scan new messages automatically (iPhone)</h2>
+    <p class="muted small">Apple does not let any app read your SMS inbox. The Shortcuts app is the one thing allowed to see a message as it arrives, so set it up once and the scanning happens by itself:</p>
+    <p class="small"><b>A. Catch every bank message</b></p>
     <ol class="small" style="margin:0 0 10px;padding-left:20px">
-      <li>Shortcuts → Automation → <b>+</b> → <b>Message</b> → Message Contains: a word every bank message has (for example <b>SAR</b> or <b>مبلغ</b>) → Run Immediately.</li>
-      <li>Add action <b>Text</b> with three lines: <code>@@ </code>Current Date (format: Custom, <code>yyyy-MM-dd</code>), then Shortcut Input, then an empty line.</li>
-      <li>Add action <b>Append to Text File</b> → file <code>bank_sms.txt</code>.</li>
-      <li>Once a month, choose <b>bank_sms.txt</b> with the button above (or copy its text into the box below).</li>
-    </ol></div>
+      <li>Shortcuts → Automation → <b>+</b> → <b>Message</b> → Message Contains: a word every bank message has (for example <b>SAR</b> or <b>مبلغ</b>) → <b>Run Immediately</b> → Next → New Blank Automation.</li>
+      <li>Add action <b>Text</b>. Type <code>@@ </code> then insert <i>Current Date</i> (tap it → Date Format: Custom → <code>yyyy-MM-dd</code>). On the next line insert <i>Shortcut Input</i>. Then press Return twice.</li>
+      <li>Add action <b>Append to Text File</b> → folder Shortcuts, file path <code>bank_sms.txt</code>.</li>
+    </ol>
+    <p class="small"><b>B. One icon that opens the app with everything scanned</b></p>
+    <ol class="small" style="margin:0 0 10px;padding-left:20px">
+      <li>Shortcuts → <b>+</b> → name it <b>Money</b>.</li>
+      <li>Add action <b>Get File from Folder</b> → folder Shortcuts, file path <code>bank_sms.txt</code>.</li>
+      <li>Add action <b>Base64 Encode</b> → tap the arrow → Line Breaks: <b>None</b>.</li>
+      <li>Add action <b>Open URLs</b> with this address, then insert <i>Base64 Encoded</i> right after it:<br><code id="scanUrl" style="word-break:break-all">${esc(location.origin+location.pathname)}#sms=</code></li>
+      <li>Share → <b>Add to Home Screen</b>. Always open Money Tracker with this icon: every message received since last time is read in, and nothing is counted twice.</li>
+    </ol>
+    <p class="muted small">The messages go straight from your phone into this page. They are not sent to any server.</p></div>
   <div class="card"><h2>Paste messages</h2>
     <p class="muted small">Paste one or many bank messages. Leave an empty line between messages.</p>
     <textarea id="paste" placeholder="Purchase of SAR 45.50 at PANDA on 01/12/2026 ...&#10;&#10;شراء عبر نقاط البيع مبلغ: SAR 120 لدى: ..."></textarea>
@@ -584,6 +593,21 @@ document.addEventListener('input', e => {
   if (e.target.id==='q'){ txFilter.q = e.target.value; const d = monthData(ym); const q = txFilter.q.toLowerCase();
     $('txlist').innerHTML = d.all.filter(t => (!txFilter.cat||t.cat===txFilter.cat) && (t.merchant+' '+t.body+' '+t.bank).toLowerCase().includes(q)).sort((a,b)=>b.date.localeCompare(a.date)).map(txRow).join(''); }
 });
+/* messages handed over by the iPhone Shortcut: page.html#sms=<base64 or url-encoded text> */
+function importFromHash(){
+  const m = /^#sms=([\s\S]+)$/.exec(location.hash); if (!m) return;
+  let t = m[1]; try { t = decodeURIComponent(t); } catch(e){}
+  const b = t.replace(/\s+/g,'');
+  if (/^[A-Za-z0-9+\/_-]+=*$/.test(b)){
+    try { t = new TextDecoder().decode(Uint8Array.from(atob(b.replace(/-/g,'+').replace(/_/g,'/')), c => c.charCodeAt(0))); } catch(e){}
+  }
+  history.replaceState(null, '', location.pathname);
+  const before = S.tx.length;
+  addParsed(pasteItems(t));
+  tab = S.tx.length > before || !S.tx.length ? 'import' : 'home';
+}
+window.addEventListener('hashchange', () => { importFromHash(); render(); });
+importFromHash();
 render();
 </script>
 </body>
