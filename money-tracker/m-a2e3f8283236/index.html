@@ -5,7 +5,6 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Money Tracker</title>
 <meta name="robots" content="noindex">
-<meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Money">
 <meta name="theme-color" content="#0f6e63">
 <link rel="apple-touch-icon" href="icon-180.png">
@@ -327,12 +326,13 @@ function renderHome(){
     $('tab-home').innerHTML = `<div class="card"><h2>Welcome</h2>
       <p>This app reads your bank SMS messages (any bank, English or Arabic), builds your monthly financial statement, suggests a spending plan and reports how well you follow it.</p>
       <p class="muted small">Everything stays on this device. Nothing is uploaded.</p>
-      <div class="rowflex"><button class="btn pri" data-go="plan">1. Enter salary &amp; installments</button><button class="btn" data-go="import">2. Add bank messages</button><button class="btn" id="demoBtn">Try with sample data</button></div></div>`;
+      <div class="rowflex"><button class="btn pri" data-go="plan">1. Enter salary &amp; installments</button><button class="btn" id="scanBtn">2. Scan messages</button><button class="btn" id="demoBtn">Try with sample data</button></div></div>`;
     return;
   }
   const leftLabel = d.inProgress ? 'Left to spend' : 'Left over';
   const safe = d.left - (budget('savings')+budget('investment')-d.invested);
   $('tab-home').innerHTML = `
+  ${scanBar()}
   <div class="tiles">
     <div class="tile"><div class="l">Income</div><div class="v">${fmt(d.income)}</div><div class="s">${d.credits>=d.planned&&d.credits>0?'from messages':'planned'}</div></div>
     <div class="tile"><div class="l">Installments</div><div class="v">${fmt(d.fixedUsed)}</div><div class="s">${d.income?Math.round(d.fixedUsed/d.income*100)+'% of income':''}</div></div>
@@ -347,6 +347,12 @@ function renderHome(){
   <div class="card"><h2>Latest transactions</h2>${d.all.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,5).map(txRow).join('')||'<p class="muted">None this month.</p>'}
     <div style="margin-top:10px"><button class="btn sm" data-go="tx">See all</button> <button class="btn sm" data-go="report">Open monthly report</button></div></div>`;
 }
+const IS_IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+function scanBar(){
+  const l = S.lastScan;
+  const when = l ? 'Last scan '+new Date(l.t).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})+' · '+l.n+' new' : 'Reads the bank messages received since last time';
+  return `<div class="card rowflex noprint" style="justify-content:space-between"><div><b>Scan messages</b><div class="muted small">${when}</div></div><button class="btn pri" id="scanBtn">Scan now</button></div>`;
+}
 function txRow(t){
   const c = CAT[t.cat]||CAT.other, foreign = t.cur && t.cur!==S.currency;
   return `<div class="tx" data-id="${esc(t.id)}"><div><div class="who">${esc(t.merchant||c.n)}</div>
@@ -356,12 +362,13 @@ function txRow(t){
 function renderImport(){
   const months = monthsWithData();
   $('tab-import').innerHTML = `
+  ${scanBar()}
   <div class="card"><h2>Import all past messages</h2>
     <p><b>iPhone:</b> connect the iPhone to your PC, open iTunes (or Apple Devices), untick <i>Encrypt local backup</i> and click <i>Back Up Now</i>. Then double-click <b>Get_iPhone_Messages.bat</b> in the Money Tracker folder. It saves <b>iphone_bank_messages.xml</b> with only your money messages. Choose that file here. On the iPhone itself, tap Choose File → Browse → OneDrive (or iCloud Drive) and pick the same file.</p>
     <p class="muted small"><b>Android:</b> the free app SMS Backup &amp; Restore makes the same kind of .xml file.</p>
     <input type="file" id="file" accept=".xml,.txt,.csv,text/xml,text/plain">
     <p class="muted small" style="margin-top:8px">The file is read on this device only. Importing the same file again is safe: messages already added are not counted twice.</p></div>
-  <div class="card"><h2>Scan new messages automatically (iPhone)</h2>
+  <div class="card"><h2>Set up the Scan button (iPhone, one time)</h2>
     <p class="muted small">Apple does not let any app read your SMS inbox. The Shortcuts app is the one thing allowed to see a message as it arrives, so set it up once and the scanning happens by itself:</p>
     <p class="small"><b>A. Catch every bank message</b></p>
     <ol class="small" style="margin:0 0 10px;padding-left:20px">
@@ -369,13 +376,13 @@ function renderImport(){
       <li>Add action <b>Text</b>. Type <code>@@ </code> then insert <i>Current Date</i> (tap it → Date Format: Custom → <code>yyyy-MM-dd</code>). On the next line insert <i>Shortcut Input</i>. Then press Return twice.</li>
       <li>Add action <b>Append to Text File</b> → folder Shortcuts, file path <code>bank_sms.txt</code>.</li>
     </ol>
-    <p class="small"><b>B. One icon that opens the app with everything scanned</b></p>
+    <p class="small"><b>B. The shortcut the Scan button runs</b></p>
     <ol class="small" style="margin:0 0 10px;padding-left:20px">
-      <li>Shortcuts → <b>+</b> → name it <b>Money</b>.</li>
+      <li>Shortcuts → <b>+</b> → name it exactly <b>Money</b>.</li>
       <li>Add action <b>Get File from Folder</b> → folder Shortcuts, file path <code>bank_sms.txt</code>.</li>
       <li>Add action <b>Base64 Encode</b> → tap the arrow → Line Breaks: <b>None</b>.</li>
       <li>Add action <b>Open URLs</b> with this address, then insert <i>Base64 Encoded</i> right after it:<br><code id="scanUrl" style="word-break:break-all">${esc(location.origin+location.pathname)}#sms=</code></li>
-      <li>Share → <b>Add to Home Screen</b>. Always open Money Tracker with this icon: every message received since last time is read in, and nothing is counted twice.</li>
+      <li>Done. Open this app in Safari and tap <b>Scan now</b>: every message received since last time is read in, and nothing is counted twice. The first time, iPhone asks to allow opening Shortcuts.</li>
     </ol>
     <p class="muted small">The messages go straight from your phone into this page. They are not sent to any server.</p></div>
   <div class="card"><h2>Paste messages</h2>
@@ -569,6 +576,10 @@ document.addEventListener('click', e => {
     case 'prevM': ym = shiftYM(ym,-1); render(); break;
     case 'nextM': ym = shiftYM(ym,1); render(); break;
     case 'demoBtn': loadDemo(); break;
+    case 'scanBtn':
+      if (IS_IOS) location.href = 'shortcuts://run-shortcut?name=Money';
+      else { importMsg = 'The Scan button works on the iPhone, where it runs your "Money" shortcut. On this device, choose a file or paste messages below.'; tab = 'import'; render(); }
+      break;
     case 'readBtn': { const v = $('paste').value; if (!v.trim()){ importMsg = 'Paste at least one message first.'; render(); break; }
       addParsed(pasteItems(v)); render(); break; }
     case 'addManual': openTx(null); break;
@@ -607,8 +618,9 @@ function importFromHash(){
   }
   history.replaceState(null, '', location.pathname);
   const before = S.tx.length;
-  addParsed(pasteItems(t));
-  tab = S.tx.length > before || !S.tx.length ? 'import' : 'home';
+  const n = addParsed(pasteItems(t));
+  S.lastScan = {t: Date.now(), n: n}; save();
+  tab = 'home';
 }
 window.addEventListener('hashchange', () => { importFromHash(); render(); });
 importFromHash();
