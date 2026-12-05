@@ -18,7 +18,7 @@
     'KWD': 'KWD', 'KD': 'KWD', 'د.ك': 'KWD', 'دينار كويتي': 'KWD',
     'QAR': 'QAR', 'QR': 'QAR', 'ر.ق': 'QAR', 'ريال قطري': 'QAR',
     'BHD': 'BHD', 'BD': 'BHD', 'د.ب': 'BHD', 'دينار بحريني': 'BHD',
-    'OMR': 'OMR', 'ر.ع': 'OMR', 'ريال عماني': 'OMR',
+    'OMR': 'OMR', 'RO': 'OMR', 'R.O.': 'OMR', 'R.O': 'OMR', 'ر.ع.': 'OMR', 'ر.ع': 'OMR', 'ريال عماني': 'OMR', 'ريال عُماني': 'OMR',
     'EGP': 'EGP', 'ج.م': 'EGP', 'جنيه': 'EGP',
     'JOD': 'JOD', 'JD': 'JOD', 'دينار أردني': 'JOD', 'دينار اردني': 'JOD', 'دينار': '',
     'USD': 'USD', 'US$': 'USD', '$': 'USD', 'دولار': 'USD',
@@ -44,7 +44,7 @@
 
   var CREDIT_RES = [/\bcredited\b|\bdeposit(?:ed)?\b|\breceived\b|\bsalary\b|\bpayroll\b|\brefund(?:ed)?\b|\breversal\b|\breversed\b|\bincoming\b|\binward\b|\bcredit\b|\bcashback\b/i,
     /إيداع|ايداع|دائن|راتب|رواتب|وارد|استرداد|استرجاع|مسترد|إضافة|اضافة|أضيف|عكس عملية/];
-  var DEBIT_RES = [/\bpurchase\b|\bdebited\b|\bdebit\b|\bspent\b|\bwithdraw(?:n|al)?\b|\bpaid\b|\bpayment\b|\bpos\b|\boutgoing\b|\boutward\b|\bdeducted\b|\bcharged\b|\btransfer(?:red)? to\b|\bsent\b|\batm\b|\binstal?lment\b/i,
+  var DEBIT_RES = [/\bpurchase\b|\bdebited\b|\bdebit\b|\bspent\b|\bwithdraw(?:n|al)?\b|\bpaid\b|\bpayment\b|\bpos\b|\boutgoing\b|\boutward\b|\bdeducted\b|\bcharged\b|\butili[sz]ed\b|\bused\b|\btransfer(?:red)? to\b|\bsent\b|\batm\b|\binstal?lment\b/i,
     /شراء|مشتريات|خصم|سحب|مدين|دفع|سداد|صادر|مدفوعات|نقاط بيع|نقاط البيع|تحويل الى|تحويل إلى|قسط|استقطاع/];
 
   function firstIndex(text, res) {
@@ -65,6 +65,9 @@
     ['ADCB', /\badcb\b/i], ['FAB', /\bfab\b/i], ['Mashreq', /mashreq/i], ['DIB', /\bdib\b/i],
     ['NBK', /\bnbk\b/i], ['KFH', /\bkfh\b|بيتك/i], ['QNB', /\bqnb\b/i], ['CIB', /\bcib\b/i],
     ['NBE', /\bnbe\b/i], ['Banque Misr', /banque ?misr|بنك مصر/i], ['HSBC', /hsbc/i],
+    ['Bank Muscat', /bank ?muscat|بنك مسقط/i], ['NBO', /\bnbo\b|national bank of oman|البنك الوطني العماني/i], ['Bank Dhofar', /dhofar|بنك ظفار/i],
+    ['Sohar International', /sohar ?(?:int|bank)|صحار الدولي/i], ['Oman Arab Bank', /oman arab|\boab\b|بنك عمان العربي/i], ['Bank Nizwa', /nizwa|بنك نزوى/i],
+    ['Ahli Bank', /ahli ?bank|البنك الأهلي/i], ['Alizz Islamic', /alizz|العز الإسلامي/i],
     ['Arab Bank', /arab ?bank|البنك العربي/i]
   ];
   function detectBank(sender, text) {
@@ -79,10 +82,10 @@
     ['installments', /\bloan\b|instal?lment|\bemi\b|mortgage|finance payment|tamara|tabby|قسط|أقساط|اقساط|تمويل|قرض|تمارا|تابي/i],
     ['investment', /invest|brokerage|tadawul|mutual fund|securities|\bcapital\b|استثمار|تداول|صندوق|محفظة استثمارية|الراجحي المالية|دراية/i],
     ['cash', /\batm\b|cash withdrawal|cash wdl|سحب نقدي|صراف/i],
-    ['groceries', /panda|othaim|carrefour|lulu|danube|tamimi|farm superstores|bindawood|nesto|spinneys|supermarket|hypermarket|grocery|\bmarket\b|bakery|بنده|بندة|العثيم|كارفور|لولو|الدانوب|التميمي|بن داود|سوبرماركت|هايبر|بقالة|تموينات|مخبز|مخابز/i],
+    ['groceries', /panda|othaim|carrefour|lulu|danube|tamimi|farm superstores|bindawood|nesto|spinneys|al meera|km trading|sultan center|al fair|supermarket|hypermarket|grocery|\bmarket\b|bakery|بنده|بندة|العثيم|كارفور|لولو|الدانوب|التميمي|بن داود|سوبرماركت|هايبر|بقالة|تموينات|مخبز|مخابز/i],
     ['dining', /restaurant|cafe|coffee|starbucks|mcdonald|\bkfc\b|burger|pizza|albaik|al baik|herfy|kudu|shawarma|hungerstation|jahez|talabat|mrsool|dunkin|barn'?s|bakehouse|مطعم|مطاعم|كافيه|قهوة|كوفي|البيك|هرفي|كودو|شاورما|هنقرستيشن|جاهز|طلبات|مرسول|برجر|بيتزا/i],
-    ['transport', /uber|careem|bolt|taxi|fuel|petrol|gas station|aldrees|sasco|\bnaft\b|adnoc|enoc|parking|salik|metro|airline|saudia|flynas|flyadeal|محطة|بنزين|وقود|أوبر|اوبر|كريم|الدريس|ساسكو|مواقف|طيران|تذكرة/i],
-    ['bills', /\bstc\b|mobily|zain|etisalat|\bdu\b|ooredoo|vodafone|electric|water|internet|telecom|sadad|\bbill\b|utility|\bsec\b|dewa|الكهرباء|المياه|سداد|فاتورة|فواتير|موبايلي|زين|اتصالات|الاتصالات/i],
+    ['transport', /uber|careem|bolt|taxi|fuel|petrol|gas station|aldrees|sasco|oman oil|al ?maha|\bshell\b|otaxi|mwasalat|\bnaft\b|adnoc|enoc|parking|salik|metro|airline|saudia|flynas|flyadeal|محطة|بنزين|وقود|أوبر|اوبر|كريم|الدريس|ساسكو|مواقف|طيران|تذكرة/i],
+    ['bills', /\bstc\b|mobily|zain|etisalat|\bdu\b|ooredoo|vodafone|omantel|awasr|\bnama\b|mazoon|majan|diam|oifc|عمانتل|أوريدو|اوريدو|electric|water|internet|telecom|sadad|\bbill\b|utility|\bsec\b|dewa|الكهرباء|المياه|سداد|فاتورة|فواتير|موبايلي|زين|اتصالات|الاتصالات/i],
     ['health', /pharmacy|nahdi|dawaa|hospital|clinic|medical|dental|\blab\b|صيدلية|النهدي|الدواء|مستشفى|عيادة|عيادات|مجمع طبي|طبي|مختبر/i],
     ['entertainment', /netflix|spotify|cinema|\bvox\b|\bamc\b|muvi|playstation|\bsteam\b|xbox|shahid|youtube|disney|anghami|game|سينما|شاهد|ترفيه|ألعاب|العاب/i],
     ['education', /school|university|college|tuition|course|academy|udemy|coursera|مدرسة|مدارس|جامعة|رسوم دراسية|معهد|أكاديمية|اكاديمية/i],
@@ -112,7 +115,7 @@
   }
   function findMerchant(text, type) {
     var pats = [
-      /(?:merchant|biller|التاجر|المتجر|الجهة|المفوتر)\s*[::\-]?\s*([^\n]+)/gi,
+      /(?:merchant|biller|description|narration|details|التاجر|المتجر|الجهة|المفوتر|الوصف|البيان)\s*[::\-]?\s*(?:\d+\s*-\s*)?([^\n]+)/gi,
       /(?:^|[\s,.])(?:لدى|لدي|عند)\s*[::\-]?\s*([^\n]+)/g,
       /(?:\bat\b|@)\s*[::\-]?\s*([^\n]+)/gi
     ];
@@ -190,7 +193,7 @@
     var date = findDate(text) || opts.date || today();
     var cardM = /(?:[*xX]+|ending(?: in)?\s+)(\d{3,4})(?!\d)|(?<!\d)(\d{3,4})\*+/.exec(text);
     var tx = {
-      date: date, type: type, amount: Math.round(amount * 100) / 100, cur: cur,
+      date: date, type: type, amount: Math.round(amount * 1000) / 1000, cur: cur,
       merchant: merchant, cat: categorize(type, merchant, text),
       bank: detectBank(opts.sender, text), card: cardM ? (cardM[1] || cardM[2]) : '',
       balance: balance, body: text.slice(0, 400)

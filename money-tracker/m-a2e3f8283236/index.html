@@ -148,7 +148,7 @@ let S = load();
 function load(){
   let s = {};
   try { s = JSON.parse(localStorage.getItem(KEY)) || {}; } catch(e){}
-  return Object.assign({currency:'SAR', salary:0, otherIncome:0, fixed:[], budgets:{}, tx:[], rules:{}, planSet:false}, s);
+  return Object.assign({currency:'OMR', salary:0, otherIncome:0, fixed:[], budgets:{}, tx:[], rules:{}, planSet:false}, s);
 }
 function save(){ localStorage.setItem(KEY, JSON.stringify(S)); }
 
@@ -159,7 +159,9 @@ let ym = thisYM, tab = 'home', txFilter = {q:'', cat:''}, importMsg = '';
 
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num = v => { v = parseFloat(String(v).replace(/,/g,'')); return isFinite(v) && v>0 ? v : 0; };
-const fmt = (v,cur) => new Intl.NumberFormat('en-US',{maximumFractionDigits: Math.abs(v)>=100?0:2}).format(v)+' '+(cur||S.currency);
+const DEC3 = {OMR:1, KWD:1, BHD:1, JOD:1};
+const fmt = (v,cur) => { cur = cur||S.currency; const d = DEC3[cur]?3:2, big = Math.abs(v)>=1000, whole = Math.abs(v-Math.round(v))<0.0005;
+  return new Intl.NumberFormat('en-US',{minimumFractionDigits: big||whole?0:d, maximumFractionDigits: big?0:d}).format(v)+' '+cur; };
 const n0 = v => new Intl.NumberFormat('en-US',{maximumFractionDigits:0}).format(v);
 const short = v => v>=1e6 ? (v/1e6).toFixed(1)+'M' : v>=1000 ? (v/1000).toFixed(1)+'k' : String(Math.round(v));
 const ymLabel = k => new Date(+k.slice(0,4), +k.slice(5,7)-1, 1).toLocaleDateString('en-US',{month:'long',year:'numeric'});
@@ -204,12 +206,14 @@ const isOver = (s,b) => b>0 && s > b*1.03+1; // ignore trivial overshoot
 const totalSpendBudget = () => Object.keys(SPEND).reduce((a,c)=>a+budget(c),0);
 
 /* ---------- plan suggestion ---------- */
-function round10(v){ return Math.max(0, Math.round(v/10)*10); }
+let STEP = 10;
+function round10(v){ return Math.max(0, Math.round(v/STEP)*STEP); }
 function suggestPlan(){
   let income = plannedIncome();
   const hist = monthsWithData().filter(k => k<thisYM).map(monthData).filter(d => d.tx.length>=8).slice(-6);
   if (!income && hist.length) income = hist.reduce((a,d)=>a+d.credits,0)/hist.length;
   if (!income) return null;
+  STEP = income < 3000 ? 5 : 10;
   const disposable = Math.max(0, income-fixedTotal());
   let saveTotal = Math.min(0.20*income, 0.35*disposable);
   let R = disposable-saveTotal;
@@ -361,7 +365,7 @@ function renderImport(){
     <p class="muted small">Apple does not let any app read your SMS inbox. The Shortcuts app is the one thing allowed to see a message as it arrives, so set it up once and the scanning happens by itself:</p>
     <p class="small"><b>A. Catch every bank message</b></p>
     <ol class="small" style="margin:0 0 10px;padding-left:20px">
-      <li>Shortcuts → Automation → <b>+</b> → <b>Message</b> → Message Contains: a word every bank message has (for example <b>SAR</b> or <b>مبلغ</b>) → <b>Run Immediately</b> → Next → New Blank Automation.</li>
+      <li>Shortcuts → Automation → <b>+</b> → <b>Message</b> → Message Contains: a word every bank message has (for example <b>OMR</b> or <b>ر.ع</b>; make a second automation if your bank uses both) → <b>Run Immediately</b> → Next → New Blank Automation.</li>
       <li>Add action <b>Text</b>. Type <code>@@ </code> then insert <i>Current Date</i> (tap it → Date Format: Custom → <code>yyyy-MM-dd</code>). On the next line insert <i>Shortcut Input</i>. Then press Return twice.</li>
       <li>Add action <b>Append to Text File</b> → folder Shortcuts, file path <code>bank_sms.txt</code>.</li>
     </ol>
@@ -376,7 +380,7 @@ function renderImport(){
     <p class="muted small">The messages go straight from your phone into this page. They are not sent to any server.</p></div>
   <div class="card"><h2>Paste messages</h2>
     <p class="muted small">Paste one or many bank messages. Leave an empty line between messages.</p>
-    <textarea id="paste" placeholder="Purchase of SAR 45.50 at PANDA on 01/12/2026 ...&#10;&#10;شراء عبر نقاط البيع مبلغ: SAR 120 لدى: ..."></textarea>
+    <textarea id="paste" placeholder="Your Debit card has been utilised: Amount : OMR 5.500 ...&#10;&#10;تم خصم مبلغ 12.500 ر.ع من حسابك ..."></textarea>
     <div class="grid2"><div><label>If a message has no date, use</label><input type="date" id="fallbackDate" value="${SmsParser.today()}"></div><div><label>Main currency</label><input id="cur2" value="${esc(S.currency)}" maxlength="3"></div></div>
     <div class="rowflex" style="margin-top:12px"><button class="btn pri" id="readBtn">Read messages</button><button class="btn" id="addManual">Add a transaction by hand</button><button class="btn" id="demoBtn">Load sample data</button></div>
     ${importMsg?`<div class="note">${importMsg}</div>`:''}</div>
@@ -515,7 +519,7 @@ function sampleMessages(){
     if (mi<2) out.push(`Transfer to ALRAJHI CAPITAL investment account: SAR ${mi?500:1000}.00 debited on ${day(k,3)}`);
     out.push(`Your OTP is 48${mi}913 for purchase of SAR 300.00 at NOON. Do not share it.`);
   });
-  return out.filter(m => !m.includes('SKIP'));
+  return out.filter(m => !m.includes('SKIP')).map(m => m.replace(/SAR/g, S.currency).replace(/ر\.س/g, 'ريال'));
 }
 function loadDemo(){
   if (!S.salary){ S.salary = 14000; S.fixed = [{name:'Home finance', amount:2400},{name:'Car loan', amount:1150}]; }
